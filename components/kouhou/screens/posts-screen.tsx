@@ -3,12 +3,15 @@
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Hand, Plus, Search } from 'lucide-react'
+import { Hand, ListChecks, Plus, Search, Trash2 } from 'lucide-react'
+import { deletePosts } from '@/lib/kouhou/domain/actions'
+import { runAction } from '@/lib/kouhou/store/store'
+import { toastResult } from '@/components/kouhou/kit/toast'
 import { Button, buttonVariants } from '@/components/kouhou/ui/button'
 import { useScope } from '@/lib/kouhou/store/hooks'
-import type { ContentApprovalState, Platform, PublishStatus, ScheduleApprovalState } from '@/lib/kouhou/domain/types'
+import type { AppState, ContentApprovalState, Platform, Post, PublishStatus, ScheduleApprovalState, User } from '@/lib/kouhou/domain/types'
 import { CONTENT_META, PLATFORM_LABEL, SCHEDULE_META, STATUS_META } from '@/lib/kouhou/domain/labels'
-import { getAccount, isOverdue } from '@/lib/kouhou/domain/rules'
+import { canDeletePost, getAccount, isOverdue } from '@/lib/kouhou/domain/rules'
 import { formatDateTimeShort } from '@/lib/kouhou/domain/time'
 import { EmptyState, Field, Input, Select, Tabs } from '@/components/kouhou/kit/primitives'
 import { AccountTag, BrandTag, ContentBadge, ImportantMark, ManualMark, PostId, ScheduleBadge, StatusBadge, UserName } from '@/components/kouhou/domain/tags'
@@ -23,7 +26,8 @@ export function PostsScreen() {
 }
 
 function PostsList({ params }: { params: URLSearchParams }) {
-  const { s, posts } = useScope()
+  const { s, posts, user } = useScope()
+  const [picked, setPicked] = useState<string[] | null>(null)
   const router = useRouter()
   const rawQ = params.get('q') ?? ''
   const special: Special = (['overdue', 'unscheduled'] as const).find((v) => v === rawQ) ?? ''
@@ -72,6 +76,10 @@ function PostsList({ params }: { params: URLSearchParams }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-bold">投稿一覧</h1>
         <div className="flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" aria-pressed={picked !== null} onClick={() => setPicked(picked ? null : [])}>
+            <ListChecks className="size-4" aria-hidden />
+            {picked ? '選択をやめる' : '選んで削除'}
+          </Button>
           <Link href="/kouhou/posts/manual" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
             <Hand className="size-4" aria-hidden />
             手動投稿を記録
@@ -151,14 +159,43 @@ function PostsList({ params }: { params: URLSearchParams }) {
         items={STATUS_TABS.map((t) => ({ value: t, label: t === 'all' ? 'すべて' : STATUS_META[t].label, count: counts[t] ?? 0 }))}
       />
 
+      {picked && (
+        <div className="sticky top-14 z-10 flex flex-wrap items-center gap-2 rounded-md border border-danger/40 bg-card p-3 text-sm shadow-sm">
+          <span>
+            <span className="font-semibold">{picked.length}件</span>を選択中
+          </span>
+          <button type="button" className="text-xs text-muted-foreground underline underline-offset-2" onClick={() => setPicked(view.filter((p) => canDeletePost(s, user, p).ok).map((p) => p.id))}>
+            このページの削除できる投稿をすべて選ぶ
+          </button>
+          <span className="text-xs text-muted-foreground">公開済み・予約確定済みの投稿は選べません</span>
+          <Button
+            size="sm"
+            variant="destructive"
+            className="ml-auto gap-1"
+            disabled={!picked.length}
+            onClick={async () => {
+              if (!window.confirm(`${picked.length}件の投稿を削除しますか？コメントも消え、元に戻せません。`)) return
+              const r = await toastResult(runAction(deletePosts, picked))
+              if (r.ok) setPicked([])
+            }}
+          >
+            <Trash2 className="size-4" aria-hidden />
+            削除
+          </Button>
+        </div>
+      )}
+
       {rows.length === 0 ? (
         <EmptyState title="条件に一致する投稿はありません">検索語や絞り込み条件を変更してください。</EmptyState>
       ) : (
         <>
           <ul className="flex flex-col gap-2 lg:hidden">
             {view.map((p) => (
-              <li key={p.id}>
-                <PostItem s={s} post={p} />
+              <li key={p.id} className={picked ? 'flex items-start gap-2' : undefined}>
+                {picked && <PickBox s={s} post={p} picked={picked} setPicked={setPicked} user={user} className="mt-3" />}
+                <div className="min-w-0 flex-1">
+                  <PostItem s={s} post={p} />
+                </div>
               </li>
             ))}
           </ul>
@@ -167,6 +204,7 @@ function PostsList({ params }: { params: URLSearchParams }) {
             <table className="w-full text-sm">
               <thead className="border-b bg-muted/60 text-left text-xs text-muted-foreground">
                 <tr>
+                  {picked && <th className="w-8 px-3 py-2"><span className="sr-only">選択</span></th>}
                   <th className="px-3 py-2 font-bold">投稿ID</th>
                   <th className="px-3 py-2 font-bold">タイトル・本文</th>
                   <th className="px-3 py-2 font-bold">ブランド・投稿先</th>
@@ -185,6 +223,11 @@ function PostsList({ params }: { params: URLSearchParams }) {
                   const overdue = isOverdue(s, p)
                   return (
                     <tr key={p.id} className="border-b align-top last:border-b-0 hover:bg-accent/40">
+                      {picked && (
+                        <td className="px-3 py-2.5">
+                          <PickBox s={s} post={p} picked={picked} setPicked={setPicked} user={user} />
+                        </td>
+                      )}
                       <td className="px-3 py-2.5">
                         <Link href={`/kouhou/posts/detail?id=${encodeURIComponent(p.id)}`} className="hover:underline">
                           <PostId id={p.id} className="text-foreground" />
@@ -259,5 +302,20 @@ function PostsList({ params }: { params: URLSearchParams }) {
         </>
       )}
     </div>
+  )
+}
+
+function PickBox({ s, post, picked, setPicked, user, className }: { s: AppState; post: Post; picked: string[]; setPicked: (f: (p: string[] | null) => string[] | null) => void; user: User | undefined; className?: string }) {
+  const v = canDeletePost(s, user, post)
+  return (
+    <input
+      type="checkbox"
+      aria-label={`${post.id}を選ぶ`}
+      title={v.ok ? undefined : v.reason}
+      disabled={!v.ok}
+      checked={picked.includes(post.id)}
+      onChange={(e) => setPicked((p) => (p ? (e.target.checked ? [...p, post.id] : p.filter((x) => x !== post.id)) : p))}
+      className={`size-4 shrink-0 accent-primary disabled:opacity-30 ${className ?? ''}`}
+    />
   )
 }

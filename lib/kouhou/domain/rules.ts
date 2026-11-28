@@ -113,14 +113,25 @@ export function contentRequirementLabel(req: ContentRequirement) {
     case 'approval':
       return '内容承認が必要'
     case 'important':
-      return '重要投稿：本人以外の指定承認者が承認'
+      return '重要投稿：作成者・編集者以外の承認者が承認'
   }
 }
 
+/** 承認できる人：そのアカウントの「承認」権限がある人と、この投稿の指定承認者（指定しても、ほかの承認者も承認できる） */
 function isApproverFor(s: AppState, user: User, post: Post) {
   if (post.designatedApproverId === user.id) return true
-  const perm = permissionOf(s, user.id, post.accountId)
-  return !!perm?.approve && effectiveLevel(s, user, post.accountId) === 3
+  return !!permissionOf(s, user.id, post.accountId)?.approve
+}
+
+/** 投稿を削除できるか（作りすぎた・いらなくなった投稿の整理）。公開済み・予約確定済みは削除できない */
+export function canDeletePost(s: AppState, user: User | undefined, post: Post): Verdict {
+  if (!activeUser(user)) return no('利用できないユーザーです')
+  // 手動投稿の記録は、記録の間違いを直せるよう削除できる
+  if (post.mode !== 'manual' && (post.status === 'published' || isLiveArticle(s, post))) return no('公開済みの投稿は削除できません（記録として残ります）')
+  if (post.queued || post.status === 'scheduled') return no('予約が確定しています。先に「取り消し」を申請してください')
+  if (post.pendingChange) return no('変更・取り消しの申請が承認待ちです')
+  if (!user.isAdmin && post.authorId !== user.id && !permissionOf(s, user.id, post.accountId)?.edit) return no('このアカウントの編集権限がありません')
+  return OK
 }
 
 export function canApproveContent(s: AppState, user: User | undefined, post: Post): Verdict {
@@ -130,9 +141,6 @@ export function canApproveContent(s: AppState, user: User | undefined, post: Pos
   const selfIds = [post.authorId, ...post.contentEditorsSinceApproval]
   if (isImportant(s, post) && selfIds.includes(user.id)) return no('重要投稿は原作成者・編集者本人が承認できません')
   if (!isImportant(s, post) && post.lastEditorId === user.id) return no('自分が最後に編集した内容は承認できません')
-  if (isImportant(s, post) && post.designatedApproverId && post.designatedApproverId !== user.id) {
-    return no('重要投稿は指定承認者が承認します')
-  }
   return OK
 }
 

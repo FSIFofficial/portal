@@ -2,8 +2,13 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, ExternalLink } from 'lucide-react'
-import { canComment, canView, getAccount } from '@/lib/kouhou/domain/rules'
+import { ArrowLeft, ExternalLink, Trash2 } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { Button } from '@/components/kouhou/ui/button'
+import { deletePosts } from '@/lib/kouhou/domain/actions'
+import { runAction } from '@/lib/kouhou/store/store'
+import { toastResult } from '@/components/kouhou/kit/toast'
+import { canComment, canDeletePost, canView, getAccount } from '@/lib/kouhou/domain/rules'
 import { formatDateTime } from '@/lib/kouhou/domain/time'
 import { useAppState, useCurrentUser } from '@/lib/kouhou/store/store'
 import { EmptyState, Notice, Panel, Tabs } from '@/components/kouhou/kit/primitives'
@@ -20,6 +25,7 @@ export function PostDetailScreen({ id }: { id: string }) {
   const s = useAppState()
   const user = useCurrentUser()
   const [tab, setTab] = useState<Tab>('draft')
+  const router = useRouter()
   const post = s.posts.find((p) => p.id === id)
 
   if (!post || !canView(s, user, post.accountId)) {
@@ -50,7 +56,24 @@ export function PostDetailScreen({ id }: { id: string }) {
           <ImportantMark s={s} post={post} />
           <ManualMark post={post} />
         </div>
-        <h1 className="text-pretty text-2xl font-bold">{post.title}</h1>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <h1 className="text-pretty text-2xl font-bold">{post.title}</h1>
+          {canDeletePost(s, user, post).ok && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="gap-1 text-danger"
+              onClick={async () => {
+                if (!window.confirm(`${post.id}「${post.title}」を削除しますか？コメントも消え、元に戻せません。`)) return
+                const r = await toastResult(runAction(deletePosts, [post.id]))
+                if (r.ok) router.push('/kouhou/posts')
+              }}
+            >
+              <Trash2 className="size-4" aria-hidden />
+              この投稿を削除
+            </Button>
+          )}
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge status={post.status} />
           {post.mode !== 'manual' && (
