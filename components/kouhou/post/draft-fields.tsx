@@ -44,7 +44,7 @@ export function DraftFieldsForm({
         <span className="text-sm font-medium">重要投稿として扱う</span>
         <div className="flex min-h-10 items-center gap-2">
           <Switch id="f-important" label="重要投稿として扱う" checked={value.importantManual || !!type?.important} onChange={(v) => onChange({ importantManual: v })} disabled={disabled || !!type?.important} />
-          <span className="text-xs leading-relaxed text-muted-foreground">{type?.important ? 'この種類は常に重要投稿です' : '本人以外の指定承認者による承認が必要になります'}</span>
+          <span className="text-xs leading-relaxed text-muted-foreground">{type?.important ? 'この種類は常に重要投稿です' : '作成者・編集者以外の承認者による承認が必要になります'}</span>
         </div>
       </div>
       <Field label="担当者" htmlFor="f-assignee">
@@ -56,7 +56,7 @@ export function DraftFieldsForm({
           ))}
         </Select>
       </Field>
-      <Field label="指定承認者" htmlFor="f-approver" hint="未指定の場合はアカウントの承認者が対応します">
+      <Field label="指定承認者" htmlFor="f-approver" hint="承認を依頼する人。指定しても、アカウントの承認者も承認できます">
         <Select id="f-approver" value={value.designatedApproverId ?? ''} onChange={(e) => onChange({ designatedApproverId: e.target.value || null })} disabled={disabled}>
           <option value="">指定なし</option>
           {users.map((u) => (

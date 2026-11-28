@@ -22,6 +22,7 @@ import {
   isStopped,
   approversFor,
   isLiveArticle,
+  canDeletePost,
 } from './rules'
 import { compactDate, formatDateTime, isBefore, isValidDateTime, toMinutes } from './time'
 import { PLATFORM_CODE } from './labels'
@@ -365,7 +366,7 @@ export function completeContent(s: AppState, id: string): Result {
   log(s, post, 'content_completed', `内容 v${post.version} の承認を依頼`)
   notify(s, `【内容承認依頼】${post.title}`, post.id)
   touch(s, post)
-  return ok(req === 'important' ? '重要投稿として指定承認者へ承認を依頼しました' : '内容承認を依頼しました')
+  return ok(req === 'important' ? '重要投稿として承認を依頼しました（作成者・編集者以外の承認者が承認します）' : '内容承認を依頼しました')
 }
 
 function resolvePendingEditIfDone(s: AppState, post: Post) {
@@ -1085,4 +1086,21 @@ export function adminEdit(s: AppState, message: string, fn: (s: AppState) => str
 export function newId(s: AppState, prefix: string) {
   const id = uid(s, prefix)
   return s.live ? `${id}-${Math.random().toString(36).slice(2, 6)}` : id
+}
+
+/** 投稿をまとめて削除する（下書き・承認待ち・差し戻し・保留・失敗・取り消し済み）。コメントも消える */
+export function deletePosts(s: AppState, ids: string[]): Result {
+  const user = me(s)
+  if (!ids.length) return fail('削除する投稿を選んでください')
+  const posts = ids.map((id) => findPost(s, id))
+  for (const [i, p] of posts.entries()) {
+    if (!p) return fail(`投稿が見つかりません（${ids[i]}）`)
+    const v = canDeletePost(s, user, p)
+    if (!v.ok) return fail(`${p.id}：${v.reason}`)
+  }
+  const gone = new Set(ids)
+  s.posts = s.posts.filter((p) => !gone.has(p.id))
+  s.comments = s.comments.filter((c) => !(c.targetType === 'post' && gone.has(c.targetId)))
+  for (const r of s.recurrences) r.generatedPostIds = r.generatedPostIds.filter((id) => !gone.has(id))
+  return ok(ids.length === 1 ? `${ids[0]} を削除しました` : `${ids.length}件の投稿を削除しました`)
 }

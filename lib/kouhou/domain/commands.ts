@@ -36,6 +36,7 @@ import {
   toggleResolved,
   updateAnalyticsSetting,
   retrySiteSync,
+  deletePosts,
 } from './actions'
 import { canView, getUser } from './rules'
 import { saveEvent, deleteEvent, retryEventSync } from './events'
@@ -275,6 +276,7 @@ export const COMMANDS: Record<string, (s: AppState, ...args: any[]) => Result> =
   updateAsset,
   groupAssets,
   deleteAsset,
+  deletePosts,
 }
 
 /** 関数からコマンド名を引く（デモ専用の操作は null） */

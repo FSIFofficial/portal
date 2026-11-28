@@ -247,3 +247,33 @@ test('広報管理：投稿画面で画像をアップロードして添付で�
   await expect(attached.getByText('追加の写真')).toBeVisible()
   expect(errors).toEqual([])
 })
+
+test('広報管理：作りすぎた投稿を一覧からまとめて削除でき、公開済みは選べない', async ({ page }) => {
+  page.on('dialog', (d) => d.accept())
+  await page.goto('./kouhou/posts/')
+  await page.getByRole('tab', { name: /下書き/ }).click()
+  const before = await page.locator('tbody tr').count()
+  expect(before).toBeGreaterThan(1)
+  await page.getByRole('button', { name: '選んで削除' }).click()
+  const boxes = page.locator('tbody input[type=checkbox]:enabled')
+  const first = await boxes.nth(0).getAttribute('aria-label')
+  await boxes.nth(0).check()
+  await boxes.nth(1).check()
+  await page.getByRole('button', { name: '削除', exact: true }).click()
+  await expect(page.getByText('2件の投稿を削除しました')).toBeVisible()
+  await expect(page.locator('tbody tr')).toHaveCount(before - 2)
+  await expect(page.getByLabel(first!)).toHaveCount(0)
+  // 公開済みは選べない
+  await page.getByRole('tab', { name: /公開済み/ }).click()
+  await expect(page.locator('tbody input[type=checkbox]').first()).toBeDisabled()
+
+  // 詳細画面からも削除できる
+  await page.getByRole('button', { name: '選択をやめる' }).click()
+  await page.getByRole('tab', { name: /下書き/ }).click()
+  const link = page.locator('tbody a[href*="posts/detail"]').first()
+  const postId = (await link.innerText()).trim()
+  await link.click()
+  await page.getByRole('button', { name: 'この投稿を削除' }).click()
+  await expect(page).toHaveURL(/\/kouhou\/posts\/$/)
+  await expect(page.getByText(`${postId} を削除しました`)).toBeVisible()
+})
