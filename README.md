@@ -218,16 +218,20 @@ X・Instagram・Discord の投稿を、企画から下書き・承認・予約�
 
 ### Instagram の設定
 
-1. Meta のアプリに「Instagram」を追加し、「Instagram ログインによる API 設定」を開く
-2. 権限：`instagram_business_basic`・`instagram_business_content_publish`・`instagram_business_manage_insights`
-3. 「ビジネスログイン設定」の「リダイレクト URI（OAuth）」に `https://admin.fsif.jp/kouhou/admin/` を登録する
-4. アプリは開発モードのままでよい（自分たちのアカウントだけ使うため）。「アプリの役割 > 役割」で投稿するアカウントを **Instagram テスター** に追加し、
-   そのアカウントの Instagram で招待を承認する（設定 → ウェブサイトのアクセス許可 → アプリとウェブサイト → テスターへの招待）
-5. GAS のスクリプト プロパティに `INSTAGRAM_APP_ID`・`INSTAGRAM_APP_SECRET`（Instagram の設定画面にある Instagram アプリ ID・シークレット。Facebook アプリの ID とは別）
-6. Discord の中継（Cloudflare Workers）を新しい `cloudflare-worker.js` に貼り替えて Deploy し、「Settings > Variables and Secrets」に
+新しく作った Meta のアプリでは「Instagram ログインによる API 設定」が使えないため、**統合ログイン（Unified Login）** を使います
+（API は graph.facebook.com、トークンは Meta アプリ ID・app secret で取得）。
+
+1. Meta のアプリ（ビジネスポートフォリオに属していること）のユースケース「Instagramでメッセージとコンテンツを管理」→「カスタマイズ」→「API setup with Unified login」を開く
+2. ステップ1「アプリを設定する」：設定「Instagram API (統合ログイン)」を選び、リダイレクトURLに `https://admin.fsif.jp/kouhou/admin/` を登録して保存。
+   設定の権限に `instagram_basic`・`instagram_content_publish`・`instagram_manage_insights` が入っていることを確かめる（足りなければ設定を編集）
+3. 「アプリの役割 > 役割」で投稿するアカウントを **Instagram テスター** に追加し、そのアカウントの Instagram で招待を承認する。
+   自分たちのアカウントだけで使うので、アプリレビューは不要（役割のあるアカウントはスタンダードアクセスで使える）
+4. GAS のスクリプト プロパティ：`META_APP_ID`・`META_APP_SECRET`（「アプリの設定 > ベーシック」のアプリ ID と app secret）、
+   `INSTAGRAM_LOGIN_URL`（ステップ1でリダイレクトURLを保存すると表示される「ログインURL」をそのまま）
+5. Discord の中継（Cloudflare Workers）を新しい `cloudflare-worker.js` に貼り替えて Deploy し、「Settings > Variables and Secrets」に
    `KOUHOU_GAS_URL`（種類は Text。広報管理の GAS のウェブアプリ URL）を追加する（Instagram に画像を渡すのに使う。Vercel の中継は非対応）
-7. 広報管理の「管理者設定 > SNSアカウント」で Instagram のアカウントを追加（媒体：Instagram）→「Instagramと接続」→ Instagram でログインして許可 → 管理者設定に戻ると接続済みになる。
-   トークン（60日）は定期処理が期限前に自動で更新します
+6. 広報管理の「管理者設定 > SNSアカウント」で Instagram のアカウントを追加（媒体：Instagram）→「Instagramと接続」→ Instagram でログインして、投稿するアカウントを選んで許可 →
+   管理者設定に戻ると接続済みになる。トークンに期限があるときは、14日前から管理者設定と Discord 通知で知らせる（「再接続」でつなぎ直す）
 
 ### ホームページのニュースの設定
 
