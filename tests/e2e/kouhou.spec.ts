@@ -315,3 +315,16 @@ test('広報管理：Instagram はストーリーズを選べ、保存後も形�
   await expect(page).toHaveURL(/posts\/detail\/\?id=CB-IG-/)
   await expect(page.getByRole('radio', { name: 'ストーリーズ' })).toHaveAttribute('aria-checked', 'true')
 })
+
+test('広報管理：画像テンプレートをストーリーズの大きさ（9:16）で作れる', async ({ page }) => {
+  await page.goto('./kouhou/assets/')
+  await page.getByRole('tab', { name: /背景テンプレート/ }).click()
+  await page.getByRole('link', { name: '文字を入れて作成' }).first().click()
+  await page.getByRole('radio', { name: 'ストーリーズ 9:16' }).click()
+  await expect(page.getByText('1080×1920px・Instagram ストーリーズ')).toBeVisible()
+  const box = await page.getByRole('application').boundingBox()
+  expect(box!.height / box!.width).toBeCloseTo(16 / 9, 1)
+  await page.getByRole('button', { name: '投稿用コピーを保存' }).click()
+  await expect(page.getByText(/投稿用コピーを保存しました/)).toBeVisible()
+  await expect(page.getByRole('radio', { name: 'ストーリーズ 9:16' })).toHaveAttribute('aria-checked', 'true')
+})

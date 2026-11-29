@@ -364,9 +364,14 @@ export interface TextLayer {
   weight: 400 | 700
 }
 
+/** 画像テンプレートの大きさ（未設定は正方形 1080×1080） */
+export type TemplateSize = 'square' | 'portrait' | 'story'
+
 export interface TemplateEdit {
   backgroundAssetId: string
   layers: TextLayer[]
+  /** 正方形 1080×1080／縦長 1080×1350／ストーリーズ 1080×1920 */
+  size?: TemplateSize
 }
 
 export interface Asset {

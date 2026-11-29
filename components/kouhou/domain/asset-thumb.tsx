@@ -4,6 +4,7 @@ import { MediaImg } from './media-img'
 import { FileText, Film } from 'lucide-react'
 import type { AppState, Asset, TemplateEdit, TextLayer } from '@/lib/kouhou/domain/types'
 import { cn } from '@/lib/utils'
+import { sizeOf } from '@/lib/kouhou/template-size'
 
 /** テンプレートの座標系：x・yは％、fontSizeは1080px基準 */
 export const TEMPLATE_BASE = 1080
@@ -36,7 +37,7 @@ export function TemplateRender({ s, edit, className, label }: { s: AppState; edi
     <div
       role="img"
       aria-label={label ?? edit.layers.map((l) => l.text).join(' / ')}
-      className={cn('relative aspect-square w-full overflow-hidden bg-muted', className)}
+      className={cn('relative w-full overflow-hidden bg-muted', sizeOf(edit).aspect, className)}
       style={{ containerType: 'inline-size' }}
     >
       {bg?.src && <MediaImg src={bg.src} alt="" className="absolute inset-0 size-full object-cover" draggable={false} />}

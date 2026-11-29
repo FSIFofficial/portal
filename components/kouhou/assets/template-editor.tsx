@@ -28,7 +28,8 @@ import { useScope } from '@/lib/kouhou/store/hooks'
 import { runAction } from '@/lib/kouhou/store/store'
 import { attachAssetToPost, saveTemplateCopy } from '@/lib/kouhou/domain/actions'
 import { canEditDraft } from '@/lib/kouhou/domain/rules'
-import type { Asset, TemplateEdit, TextLayer } from '@/lib/kouhou/domain/types'
+import type { Asset, TemplateEdit, TemplateSize, TextLayer } from '@/lib/kouhou/domain/types'
+import { TEMPLATE_SIZES, sizeOf } from '@/lib/kouhou/template-size'
 import { formatDateTime } from '@/lib/kouhou/domain/time'
 import { Field, Input, Notice, Panel, Segmented, Select, Textarea } from '@/components/kouhou/kit/primitives'
 import { DisabledReason } from '@/components/kouhou/kit/primitives'
@@ -305,11 +306,21 @@ function EditorBody({ origin, postId, onSaved, userId }: { origin: Asset; postId
         </Panel>
 
         <div className="flex flex-col gap-2">
-          <div className="mx-auto w-full max-w-xl">
+          <Segmented
+            label="画像の大きさ"
+            size="sm"
+            value={edit.size ?? 'square'}
+            onChange={(size) => h.commit((p) => ({ ...p, size }))}
+            items={(Object.keys(TEMPLATE_SIZES) as TemplateSize[]).map((k) => ({ value: k, label: TEMPLATE_SIZES[k].label }))}
+          />
+          <p className="text-xs text-muted-foreground">
+            {sizeOf(edit).w}×{sizeOf(edit).h}px・{sizeOf(edit).hint}
+          </p>
+          <div className={cn('mx-auto w-full', edit.size === 'story' ? 'max-w-sm' : 'max-w-xl')}>
             <div
               ref={canvasRef}
               onPointerDown={() => setSelectedId(null)}
-              className="relative aspect-square w-full touch-none select-none overflow-hidden rounded-md border border-border bg-muted"
+              className={cn('relative w-full touch-none select-none overflow-hidden rounded-md border border-border bg-muted', sizeOf(edit).aspect)}
               style={{ containerType: 'inline-size' }}
               role="application"
               aria-label="キャンバス。文字をドラッグで移動、矢印キーで微調整、Deleteで削除"
