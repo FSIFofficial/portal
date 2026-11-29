@@ -70,7 +70,7 @@ function log(s: AppState, post: Post, kind: HistoryKind, summary: string, extra?
   })
 }
 
-function notify(s: AppState, text: string, postId: string | null) {
+export function notify(s: AppState, text: string, postId: string | null) {
   s.notifications.unshift({
     id: uid(s, 'nt'),
     at: s.now,
