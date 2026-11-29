@@ -3,7 +3,7 @@
 import type { Account } from '@/lib/kouhou/domain/types'
 import type { UnitFields } from '@/lib/kouhou/domain/actions'
 import { useAppState } from '@/lib/kouhou/store/store'
-import { Field, Select, Textarea } from '@/components/kouhou/kit/primitives'
+import { Field, Segmented, Select, Textarea } from '@/components/kouhou/kit/primitives'
 import { AssetPicker, AssetStrip } from './asset-picker'
 import { PostPreview } from './post-preview'
 import { ArticleFields } from './article-fields'
@@ -75,6 +75,23 @@ export function UnitEditor({
             </Select>
           </Field>
         )}
+        {account.platform === 'instagram' && (
+          <Field label="投稿の形" hint={unit.igFormat === 'story' ? '24時間で消える投稿です' : 'プロフィールに残る投稿です（2枚以上はカルーセル）'}>
+            {disabled ? (
+              <span className="text-sm">{unit.igFormat === 'story' ? 'ストーリーズ' : 'フィード'}</span>
+            ) : (
+            <Segmented
+              label="Instagramの投稿の形"
+              value={unit.igFormat ?? 'feed'}
+              onChange={(v) => onChange({ igFormat: v })}
+              items={[
+                { value: 'feed', label: 'フィード' },
+                { value: 'story', label: 'ストーリーズ' },
+              ]}
+            />
+            )}
+          </Field>
+        )}
         {account.platform === 'web' && account.site && (
           <ArticleFields site={account.site} article={unit.article ?? emptyArticle(account.site)} onChange={(a) => onChange({ article: a })} disabled={disabled} idPrefix={`${idPrefix}-art`} />
         )}
@@ -84,6 +101,8 @@ export function UnitEditor({
           hint={
             account.platform === 'web' ? (
               <span>空行で段落を分けます。「## 見出し」と書いた行から見出し付きのまとまりになります{account.site === 'cb' ? '（HTMLのタグも使えます）' : ''}。</span>
+            ) : account.platform === 'instagram' && unit.igFormat === 'story' ? (
+              <span>ストーリーズには本文は載りません（管理用のメモとして使えます）。文字は画像に入れてください。</span>
             ) : account.platform === 'instagram' ? (
               <span className={cn('tabular', ([...unit.body].length > IG_LIMITS.caption || hashtagCount(unit.body) > IG_LIMITS.hashtags) && 'font-bold text-danger')}>
                 {[...unit.body].length} / {IG_LIMITS.caption}文字・ハッシュタグ {hashtagCount(unit.body)} / {IG_LIMITS.hashtags}個
@@ -132,7 +151,16 @@ export function UnitEditor({
           ) : (
             <p className="text-xs text-muted-foreground">素材は添付されていません</p>
           )}
-          {account.platform === 'instagram' && (
+          {account.platform === 'instagram' && unit.igFormat === 'story' && (
+            <p className="text-xs text-muted-foreground">
+              ストーリーズ：画像1枚ごとに1つのストーリーズになります（10枚まで）。縦長（9:16、1080×1920 など）がおすすめです。送るときに JPEG に変えます。
+              {(() => {
+                const issue = instagramIssue(s, unit)
+                return issue && unit.assetIds.length ? <span className="ml-1 font-medium text-danger">{issue}</span> : null
+              })()}
+            </p>
+          )}
+          {account.platform === 'instagram' && unit.igFormat !== 'story' && (
             <div className="flex flex-col gap-1.5">
               <p className="text-xs text-muted-foreground">
                 Instagram：画像1〜10枚（2枚以上はカルーセル）。縦横比 4:5〜1.91:1、送るときに JPEG に変えます。
@@ -167,7 +195,7 @@ export function UnitEditor({
           )}
         </div>
       </div>
-      <PostPreview s={s} account={account} channelId={unit.channelId} body={unit.body} assetIds={unit.assetIds} article={unit.article} />
+      <PostPreview s={s} account={account} channelId={unit.channelId} body={unit.body} assetIds={unit.assetIds} article={unit.article} igFormat={unit.igFormat} />
     </div>
   )
 }

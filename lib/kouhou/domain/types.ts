@@ -6,6 +6,7 @@ export type JstDateTime = string
 export type JstDate = string
 
 export type Platform = 'x' | 'instagram' | 'discord' | 'web'
+export type IgFormat = 'feed' | 'story'
 /** ホームページ（platform が 'web' のアカウント） */
 export type Site = 'fsif' | 'cb'
 export type Level = 1 | 2 | 3
@@ -204,6 +205,8 @@ export interface Post {
   metrics: MetricPoint[]
   /** ホームページの記事の情報（投稿先がホームページのときだけ）。本文は body */
   article?: WebArticle | null
+  /** Instagram の投稿の形（未設定はフィード）。ストーリーズは画像1枚ごとに1つのストーリーズになり、本文は載らない */
+  igFormat?: IgFormat
   /** 公開済みのホームページの記事を、サイトに反映する予定（修正の更新・取り下げ）。次の定期処理で行う */
   siteSync?: SiteSync | null
   /** 本番：送信先での投稿ID（XのポストID／DiscordのメッセージID）。分析の取得に使う */
