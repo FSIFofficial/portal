@@ -1045,6 +1045,7 @@ export function saveTemplateCopy(s: AppState, input: TemplateCopyInput): Result 
   if (!input.name.trim()) return fail('素材名を入力してください')
   if (!input.edit.layers.length) return fail('文字レイヤーを1つ以上追加してください')
   if (input.edit.layers.some((l) => !l.text.trim())) return fail('空の文字レイヤーがあります')
+  if (input.edit.size !== undefined && !['square', 'portrait', 'story'].includes(input.edit.size)) return fail('画像の大きさが正しくありません')
   const edit = structuredClone(input.edit)
 
   if (origin.edit && origin.sourceAssetId) {

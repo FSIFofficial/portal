@@ -97,11 +97,19 @@ function RatioRow({ asset, onFixed, disabled }: { asset: Asset; onFixed: (newId:
 /** 添付した画像のうち、Instagram の縦横比に合わないものを出す。直すと、余白を足したコピーに差し替わる */
 export function InstagramRatioCheck({ assetIds, onChange, disabled }: { assetIds: string[]; onChange: (ids: string[]) => void; disabled?: boolean }) {
   const s = useAppState()
-  // テンプレートから作った画像は正方形なので調べない
-  const images = assetIds.map((id) => s.assets.find((a) => a.id === id)).filter((a): a is Asset => !!a && a.kind !== 'text' && a.kind !== 'video' && !a.edit)
-  if (!images.length) return null
+  // テンプレートから作った画像は大きさが決まっている（正方形・4:5 はそのまま送れる。9:16 はフィードに使えない）
+  const all = assetIds.map((id) => s.assets.find((a) => a.id === id)).filter((a): a is Asset => !!a && a.kind !== 'text' && a.kind !== 'video')
+  const images = all.filter((a) => !a.edit)
+  const tallTemplates = all.filter((a) => a.edit?.size === 'story')
+  if (!images.length && !tallTemplates.length) return null
   return (
     <ul className="flex flex-col gap-1.5" aria-label="Instagramの画像の確認">
+      {tallTemplates.map((a) => (
+        <li key={a.id} className="flex items-center gap-2 rounded-md border border-warning/40 bg-warning-soft px-2.5 py-2 text-xs">
+          <AlertTriangle className="size-4 shrink-0 text-warning" aria-hidden />
+          「{a.name}」はストーリーズ用（9:16）の画像です。フィードに使うなら、テンプレートの大きさを「縦長 4:5」か「正方形」にして作り直すか、投稿の形をストーリーズにしてください
+        </li>
+      ))}
       {images.map((a) => (
         <RatioRow key={a.id} asset={a} disabled={disabled} onFixed={(id) => onChange(assetIds.map((x) => (x === a.id ? id : x)))} />
       ))}
