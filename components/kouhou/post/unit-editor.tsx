@@ -11,7 +11,10 @@ import { emptyArticle, imageLine } from '@/lib/kouhou/domain/web'
 import { useRef } from 'react'
 import { ImagePlus } from 'lucide-react'
 import { Button } from '@/components/kouhou/ui/button'
+import { cn } from '@/lib/utils'
 import { UploadZone, imageFilesOf, useImageUploader } from '@/components/kouhou/assets/upload-zone'
+import { InstagramRatioCheck } from './instagram-check'
+import { IG_LIMITS, hashtagCount, instagramIssue } from '@/lib/kouhou/domain/rules'
 
 export function UnitEditor({
   account,
@@ -81,6 +84,10 @@ export function UnitEditor({
           hint={
             account.platform === 'web' ? (
               <span>空行で段落を分けます。「## 見出し」と書いた行から見出し付きのまとまりになります{account.site === 'cb' ? '（HTMLのタグも使えます）' : ''}。</span>
+            ) : account.platform === 'instagram' ? (
+              <span className={cn('tabular', ([...unit.body].length > IG_LIMITS.caption || hashtagCount(unit.body) > IG_LIMITS.hashtags) && 'font-bold text-danger')}>
+                {[...unit.body].length} / {IG_LIMITS.caption}文字・ハッシュタグ {hashtagCount(unit.body)} / {IG_LIMITS.hashtags}個
+              </span>
             ) : (
               <span className="tabular">{[...unit.body].length}文字</span>
             )
@@ -124,6 +131,18 @@ export function UnitEditor({
             <AssetStrip assetIds={unit.assetIds} onRemove={(id) => onChange({ assetIds: unit.assetIds.filter((x) => x !== id) })} disabled={disabled} />
           ) : (
             <p className="text-xs text-muted-foreground">素材は添付されていません</p>
+          )}
+          {account.platform === 'instagram' && (
+            <div className="flex flex-col gap-1.5">
+              <p className="text-xs text-muted-foreground">
+                Instagram：画像1〜10枚（2枚以上はカルーセル）。縦横比 4:5〜1.91:1、送るときに JPEG に変えます。
+                {(() => {
+                  const issue = instagramIssue(s, unit)
+                  return issue && unit.assetIds.length ? <span className="ml-1 font-medium text-danger">{issue}</span> : null
+                })()}
+              </p>
+              <InstagramRatioCheck assetIds={unit.assetIds} disabled={disabled} onChange={(ids) => onChange({ assetIds: ids })} />
+            </div>
           )}
           {account.platform === 'web' && (
             <div className="flex flex-col gap-1.5 rounded-md border border-dashed border-border p-2.5">

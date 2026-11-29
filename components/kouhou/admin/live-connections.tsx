@@ -3,11 +3,11 @@
 // 本番（GAS 接続時）だけ出す、X・Discord との接続まわりの部品。
 // トークンは GAS のスクリプト プロパティに保存され、画面には二度と返ってこない。
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ExternalLink, Link2, Link2Off, RefreshCw, Send } from 'lucide-react'
 import { Button } from '@/components/kouhou/ui/button'
 import { Dialog, Field, Input, Pill } from '@/components/kouhou/kit/primitives'
-import { toastResult } from '@/components/kouhou/kit/toast'
+import { toast, toastResult } from '@/components/kouhou/kit/toast'
 import { liveAdmin, useLiveMeta } from '@/lib/kouhou/store/store'
 import type { Account, DiscordServer } from '@/lib/kouhou/domain/types'
 
@@ -17,10 +17,9 @@ export function ConnectionPill({ account }: { account: Account }) {
     <span className="flex flex-col gap-0.5">
       <span className="flex items-center gap-1.5">
         <Pill tone={ok ? 'success' : 'muted'}>{ok ? '接続済み' : '未接続'}</Pill>
-        {ok && account.platform === 'x' && account.handle && <span className="text-xs text-muted-foreground">@{account.handle}</span>}
+        {ok && (account.platform === 'x' || account.platform === 'instagram') && account.handle && <span className="text-xs text-muted-foreground">@{account.handle}</span>}
       </span>
       {!ok && account.connectionError && <span className="max-w-60 text-xs text-danger">{account.connectionError}</span>}
-      {account.platform === 'instagram' && <span className="text-xs text-muted-foreground">自動送信は未対応（手動投稿の記録で管理）</span>}
     </span>
   )
 }
@@ -137,6 +136,55 @@ export function XConnectButton({ account }: { account: Account }) {
       </Dialog>
     </>
   )
+}
+
+/** Instagram の認可画面から戻ってくる先（この画面の URL。Meta のアプリの「リダイレクト URI」に同じものを登録する） */
+export const instagramRedirectUri = () => `${window.location.origin}${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}/kouhou/admin/`
+
+export function InstagramConnectButton({ account }: { account: Account }) {
+  const { pending } = useLiveMeta()
+  const connected = account.connection === 'connected'
+  const start = async () => {
+    const r = await toastResult(liveAdmin('igStartAuth', { accountId: account.id, redirectUri: instagramRedirectUri() }))
+    if (r.ok && r.url) window.location.assign(r.url)
+  }
+  return (
+    <span className="flex flex-wrap gap-1.5">
+      <Button size="sm" variant="outline" className="gap-1" disabled={pending > 0} onClick={start}>
+        <Link2 className="size-3.5" aria-hidden />
+        {connected ? '再接続' : 'Instagramと接続'}
+      </Button>
+      {connected && (
+        <Button
+          size="sm"
+          variant="ghost"
+          className="gap-1"
+          onClick={() => window.confirm(`${account.name} の接続を解除しますか？予約済みの投稿は送信できなくなります。`) && void toastResult(liveAdmin('disconnectIg', { accountId: account.id }))}
+        >
+          <Link2Off className="size-3.5" aria-hidden />
+          解除
+        </Button>
+      )}
+    </span>
+  )
+}
+
+/** Instagram の認可画面から戻ってきたら（?code=…&state=…）、GAS でトークンに替えて接続を終える */
+export function useInstagramReturn() {
+  const { status } = useLiveMeta()
+  const done = useRef(false)
+  useEffect(() => {
+    if (done.current || status.kind !== 'ready') return
+    const q = new URLSearchParams(window.location.search)
+    const code = q.get('code')
+    const state = q.get('state')
+    const error = q.get('error_description') || q.get('error')
+    if (!code && !error) return
+    done.current = true
+    window.history.replaceState(null, '', window.location.pathname + '#accounts')
+    if (error) toast(`Instagram との接続をやめました（${error}）`, false)
+    else if (code && state) void toastResult(liveAdmin('igFinishAuth', { code, state }))
+  }, [status.kind])
 }
 
 export function CheckConnectionsButton() {
