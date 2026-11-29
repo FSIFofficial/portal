@@ -300,3 +300,18 @@ test('広報管理：Instagram の投稿は縦横比の合わない画像を余�
   await expect(page.getByRole('list', { name: '添付素材' }).getByText('縦長（インスタ用）')).toBeVisible()
   await expect(check.getByText(/縦長すぎます/)).toHaveCount(0)
 })
+
+test('広報管理：Instagram はストーリーズを選べ、保存後も形が残る', async ({ page }) => {
+  await page.goto('./kouhou/posts/new/')
+  await page.getByLabel(/Cosmo Base Instagram/).check()
+  await page.getByLabel('管理用タイトル').fill('観測会のストーリーズ')
+  await page.getByRole('radio', { name: 'ストーリーズ' }).click()
+  await expect(page.getByText(/ストーリーズには本文は載りません/)).toBeVisible()
+  await page.getByRole('button', { name: '素材を選ぶ' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /観測会の様子/ }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /1件を添付/ }).click()
+  await expect(page.getByText(/ストーリーズ（1枚・24時間表示/)).toBeVisible()
+  await page.getByRole('button', { name: '原稿を作成' }).first().click()
+  await expect(page).toHaveURL(/posts\/detail\/\?id=CB-IG-/)
+  await expect(page.getByRole('radio', { name: 'ストーリーズ' })).toHaveAttribute('aria-checked', 'true')
+})

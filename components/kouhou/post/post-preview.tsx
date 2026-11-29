@@ -14,6 +14,7 @@ interface PreviewProps {
   body: string
   assetIds: string[]
   article?: WebArticle | null
+  igFormat?: 'feed' | 'story'
 }
 
 function useParts({ s, account, assetIds }: PreviewProps) {
@@ -58,7 +59,36 @@ function XPreview(p: PreviewProps) {
   )
 }
 
+function InstagramStoryPreview(p: PreviewProps) {
+  const { brand, assets } = useParts(p)
+  return (
+    <div className="flex flex-col gap-2 p-3">
+      <p className="text-xs text-muted-foreground">ストーリーズ（{assets.length || 0}枚・24時間表示。本文は載りません）</p>
+      <div className="flex gap-2 overflow-x-auto pb-1">
+        {(assets.length ? assets : [null]).map((a, i) => (
+          <div key={a?.id ?? i} className="relative aspect-[9/16] w-40 shrink-0 overflow-hidden rounded-lg bg-foreground/90">
+            {a ? (
+              <div className="absolute inset-0 flex items-center">
+                <AssetThumb s={p.s} asset={a} className="w-full" />
+              </div>
+            ) : (
+              <p className="absolute inset-0 flex items-center justify-center px-3 text-center text-xs text-background">画像を添付してください</p>
+            )}
+            <span className="absolute top-2 left-2 flex items-center gap-1.5">
+              <span aria-hidden className="flex size-6 items-center justify-center rounded-full text-[10px] font-bold text-primary-foreground" style={{ backgroundColor: brand?.color ?? '#888' }}>
+                {(brand?.code ?? '').slice(0, 2)}
+              </span>
+              <span className="text-xs font-bold text-background drop-shadow">{p.account.code}</span>
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function InstagramPreview(p: PreviewProps) {
+  if (p.igFormat === 'story') return <InstagramStoryPreview {...p} />
   const { brand, assets } = useParts(p)
   return (
     <div className="flex flex-col">

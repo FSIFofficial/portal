@@ -120,6 +120,8 @@ export interface UnitFields {
   assetIds: string[]
   /** 投稿先がホームページのときの記事の情報 */
   article?: import('./types').WebArticle | null
+  /** Instagram：フィード／ストーリーズ */
+  igFormat?: import('./types').IgFormat
 }
 
 function validateFields(s: AppState, f: DraftFields, units: UnitFields[]): string | null {
@@ -169,6 +171,7 @@ export function createPosts(s: AppState, f: DraftFields, units: UnitFields[]): R
       body: u.body,
       assetIds: u.assetIds,
       ...(acc.platform === 'web' ? { article: structuredClone(u.article!) } : {}),
+      ...(acc.platform === 'instagram' && u.igFormat === 'story' ? { igFormat: 'story' as const } : {}),
       planId: f.planId,
       authorId: user!.id,
       assigneeId: f.assigneeId || user!.id,
@@ -210,6 +213,7 @@ export interface EditPatch extends Partial<DraftFields> {
   assetIds?: string[]
   channelId?: string | null
   article?: import('./types').WebArticle | null
+  igFormat?: import('./types').IgFormat
 }
 
 /** 他ユーザーの保存を再現（デモの競合再現用） */
@@ -263,7 +267,8 @@ export function savePost(s: AppState, id: string, patch: EditPatch, baseVersion:
     (patch.typeId !== undefined && patch.typeId !== post.typeId) ||
     (patch.importantManual !== undefined && patch.importantManual !== post.importantManual) ||
     (patch.channelId !== undefined && patch.channelId !== post.channelId) ||
-    (patch.article !== undefined && JSON.stringify(patch.article) !== JSON.stringify(post.article ?? null))
+    (patch.article !== undefined && JSON.stringify(patch.article) !== JSON.stringify(post.article ?? null)) ||
+    (patch.igFormat !== undefined && patch.igFormat !== (post.igFormat ?? 'feed'))
   const scheduleChanged = nextSchedule !== post.scheduledAt
   const wasQueued = post.queued
 
@@ -286,6 +291,10 @@ export function savePost(s: AppState, id: string, patch: EditPatch, baseVersion:
     if (patch.article !== undefined && acc?.platform === 'web') {
       if (JSON.stringify(patch.article) !== JSON.stringify(post.article ?? null)) log(s, post, 'body_changed', '記事の情報を変更')
       post.article = structuredClone(patch.article)
+    }
+    if (patch.igFormat !== undefined && acc?.platform === 'instagram' && patch.igFormat !== (post.igFormat ?? 'feed')) {
+      log(s, post, 'body_changed', patch.igFormat === 'story' ? '投稿の形をストーリーズに変更' : '投稿の形をフィードに変更')
+      post.igFormat = patch.igFormat
     }
     if (!post.contentEditorsSinceApproval.includes(user.id)) post.contentEditorsSinceApproval.push(user.id)
     if (wasQueued || post.hold?.kind === 'pending_change') {
@@ -704,7 +713,10 @@ function makeMetrics(s: AppState, post: Post, now: JstDateTime) {
   if (!post.publishedAt) return []
   const acc = getAccount(s, post.accountId)!
   const plan = planCheckpoints(post.analytics, post.publishedAt)
-  return plan.offsets.map((h) => {
+  // ストーリーズの分析は公開から24時間までしか取れないので、23時間までの計測点だけにする（無ければ23時間後の1点）
+  const story = acc.platform === 'instagram' && post.igFormat === 'story'
+  const offsets = story ? (plan.offsets.filter((h) => h <= 23).length ? plan.offsets.filter((h) => h <= 23) : [23]) : plan.offsets
+  return offsets.map((h) => {
     const plannedAt = checkpointTime(post.publishedAt!, h)
     // 本番は取得予定を作るだけ（実際の値は GAS が取得時刻に API から取る）
     const fetched = !s.live && !isBefore(now, plannedAt)

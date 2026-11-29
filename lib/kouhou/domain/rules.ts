@@ -231,11 +231,13 @@ export const IG_LIMITS = { images: 10, caption: 2200, hashtags: 30 }
 export const hashtagCount = (text: string) => (text.match(/(^|\s)[#＃][^\s#＃]+/g) ?? []).length
 
 /** Instagram に送れない内容なら理由を返す */
-export function instagramIssue(s: AppState, post: Pick<Post, 'body' | 'assetIds'>): string | null {
+export function instagramIssue(s: AppState, post: Pick<Post, 'body' | 'assetIds' | 'igFormat'>): string | null {
   const assets = post.assetIds.map((id) => s.assets.find((a) => a.id === id)).filter((a) => !!a && a.kind !== 'text')
   if (assets.some((a) => a!.kind === 'video')) return '動画の自動投稿はまだできません（画像だけにしてください）'
   if (!assets.length) return '画像を1枚以上添付してください（Instagram は画像が必要です）'
   if (assets.length > IG_LIMITS.images) return `画像は${IG_LIMITS.images}枚までです（${assets.length}枚）`
+  // ストーリーズは本文が載らないので、文字数は見ない
+  if (post.igFormat === 'story') return null
   const len = [...post.body].length
   if (len > IG_LIMITS.caption) return `キャプションは${IG_LIMITS.caption}文字までです（${len}文字）`
   const tags = hashtagCount(post.body)
