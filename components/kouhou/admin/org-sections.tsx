@@ -9,7 +9,7 @@ import { PLATFORM_LABEL } from '@/lib/kouhou/domain/labels'
 import type { Platform } from '@/lib/kouhou/domain/types'
 import { Field, Input, Panel, Pill, Select, Switch } from '@/components/kouhou/kit/primitives'
 import { BrandDot } from '@/components/kouhou/domain/tags'
-import { CheckConnectionsButton, ConnectionPill, SyncDiscordButton, XConnectButton } from './live-connections'
+import { CheckConnectionsButton, ConnectionPill, InstagramConnectButton, SyncDiscordButton, XConnectButton } from './live-connections'
 import { CODE_RE, useAdminEdit } from './use-admin'
 import { accountInUse, brandInUse, channelInUse, postTypeInUse } from '@/lib/kouhou/domain/commands'
 import { toast } from '@/components/kouhou/kit/toast'
@@ -208,6 +208,7 @@ export function AccountsSection() {
                       <span className="flex flex-col gap-1.5">
                         <ConnectionPill account={a} />
                         {a.platform === 'x' && <XConnectButton account={a} />}
+                        {a.platform === 'instagram' && <InstagramConnectButton account={a} />}
                       </span>
                     ) : (
                     <span className="flex items-center gap-2">

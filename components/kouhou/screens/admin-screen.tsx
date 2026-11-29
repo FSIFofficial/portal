@@ -5,6 +5,7 @@ import { Notice } from '@/components/kouhou/kit/primitives'
 import { AccountsSection, BrandsSection, DiscordSection, PostTypesSection } from '@/components/kouhou/admin/org-sections'
 import { PermissionsSection, PromotionSection, UsersSection } from '@/components/kouhou/admin/people-sections'
 import { EmergencySection, NotifySection } from '@/components/kouhou/admin/ops-sections'
+import { useInstagramReturn } from '@/components/kouhou/admin/live-connections'
 
 const NAV = [
   ['brands', 'ブランド'],
@@ -19,6 +20,7 @@ const NAV = [
 ] as const
 
 export function AdminScreen() {
+  useInstagramReturn()
   const user = useCurrentUser()
   const live = useAppState().live
   const isAdmin = Boolean(user?.isAdmin)

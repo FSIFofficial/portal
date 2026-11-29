@@ -277,3 +277,26 @@ test('広報管理：作りすぎた投稿を一覧からまとめて削除で�
   await expect(page).toHaveURL(/\/kouhou\/posts\/$/)
   await expect(page.getByText(`${postId} を削除しました`)).toBeVisible()
 })
+
+test('広報管理：Instagram の投稿は縦横比の合わない画像を余白を足して直せる', async ({ page }) => {
+  await page.goto('./kouhou/posts/new/')
+  await page.getByLabel(/Cosmo Base Instagram/).check()
+  await page.getByLabel('管理用タイトル').fill('縦長の写真')
+  await page.getByLabel('本文').fill('観測会 #宇宙 #星空')
+  await expect(page.getByText('ハッシュタグ 2 / 30個')).toBeVisible()
+  // 1:3 の縦長の画像を作ってアップロード
+  const bytes = await page.evaluate(async () => {
+    const c = document.createElement('canvas')
+    c.width = 300
+    c.height = 900
+    c.getContext('2d')!.fillRect(0, 0, 300, 900)
+    const b: Blob = await new Promise((r) => c.toBlob((x) => r(x!), 'image/png'))
+    return Array.from(new Uint8Array(await b.arrayBuffer()))
+  })
+  await page.locator('input[type=file]').first().setInputFiles({ name: '縦長.png', mimeType: 'image/png', buffer: Buffer.from(bytes) })
+  const check = page.getByRole('list', { name: 'Instagramの画像の確認' })
+  await expect(check.getByText(/縦長すぎます（300×900）/)).toBeVisible()
+  await check.getByRole('button', { name: '余白を足して直す' }).click()
+  await expect(page.getByRole('list', { name: '添付素材' }).getByText('縦長（インスタ用）')).toBeVisible()
+  await expect(check.getByText(/縦長すぎます/)).toHaveCount(0)
+})

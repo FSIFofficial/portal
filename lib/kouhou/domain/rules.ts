@@ -215,6 +215,7 @@ export function scheduleChecks(s: AppState, post: Post): ScheduleCheck[] {
       ok: !isStopped(s, post),
       detail: isStopped(s, post) ? '緊急停止の対象です' : '停止対象外',
     },
+    ...(getAccount(s, post.accountId)?.platform === 'instagram' ? [instagramCheck(s, post)] : []),
     ...(s.live ? [connectionCheck(s, post)] : []),
     {
       label: '承認待ちの変更なし',
@@ -224,11 +225,33 @@ export function scheduleChecks(s: AppState, post: Post): ScheduleCheck[] {
   ]
 }
 
-/** 本番：送信先アカウントが自動送信できる状態か（Instagramの自動送信は未対応） */
+/** Instagram の制限：画像1〜10枚（JPEG に変えて送る）、キャプション2200文字・ハッシュタグ30個まで */
+export const IG_LIMITS = { images: 10, caption: 2200, hashtags: 30 }
+
+export const hashtagCount = (text: string) => (text.match(/(^|\s)[#＃][^\s#＃]+/g) ?? []).length
+
+/** Instagram に送れない内容なら理由を返す */
+export function instagramIssue(s: AppState, post: Pick<Post, 'body' | 'assetIds'>): string | null {
+  const assets = post.assetIds.map((id) => s.assets.find((a) => a.id === id)).filter((a) => !!a && a.kind !== 'text')
+  if (assets.some((a) => a!.kind === 'video')) return '動画の自動投稿はまだできません（画像だけにしてください）'
+  if (!assets.length) return '画像を1枚以上添付してください（Instagram は画像が必要です）'
+  if (assets.length > IG_LIMITS.images) return `画像は${IG_LIMITS.images}枚までです（${assets.length}枚）`
+  const len = [...post.body].length
+  if (len > IG_LIMITS.caption) return `キャプションは${IG_LIMITS.caption}文字までです（${len}文字）`
+  const tags = hashtagCount(post.body)
+  if (tags > IG_LIMITS.hashtags) return `ハッシュタグは${IG_LIMITS.hashtags}個までです（${tags}個）`
+  return null
+}
+
+function instagramCheck(s: AppState, post: Post): ScheduleCheck {
+  const issue = instagramIssue(s, post)
+  return { label: 'Instagramの投稿内容', ok: !issue, detail: issue ?? '送信できる内容です' }
+}
+
+/** 本番：送信先アカウントが自動送信できる状態か */
 function connectionCheck(s: AppState, post: Post): ScheduleCheck {
   const acc = getAccount(s, post.accountId)
   if (!acc) return { label: 'アカウント接続', ok: false, detail: 'アカウントが見つかりません' }
-  if (acc.platform === 'instagram') return { label: 'アカウント接続', ok: false, detail: 'Instagramの自動送信は未対応です。公開後に「手動投稿の記録」で記録してください' }
   if (acc.platform === 'discord') {
     const ch = s.channels.find((c) => c.id === post.channelId)
     if (!ch?.discordId) return { label: 'アカウント接続', ok: false, detail: 'チャンネルのDiscord IDが未設定です（管理者設定）' }

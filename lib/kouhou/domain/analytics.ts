@@ -15,10 +15,12 @@ export const METRICS: Record<Platform, MetricDef[]> = {
     { key: 'shares', label: 'リポスト' },
   ],
   instagram: [
-    { key: 'impressions', label: 'リーチ' },
+    { key: 'impressions', label: '表示回数' },
+    { key: 'reach', label: 'リーチ' },
     { key: 'likes', label: 'いいね' },
     { key: 'replies', label: 'コメント' },
     { key: 'saves', label: '保存' },
+    { key: 'shares', label: 'シェア' },
   ],
   discord: [
     { key: 'reactions', label: 'リアクション' },
@@ -28,7 +30,7 @@ export const METRICS: Record<Platform, MetricDef[]> = {
   web: [],
 }
 
-export const ALL_METRIC_KEYS = ['impressions', 'likes', 'replies', 'shares', 'saves', 'reactions']
+export const ALL_METRIC_KEYS = ['impressions', 'reach', 'likes', 'replies', 'shares', 'saves', 'reactions']
 
 export const STANDARD_SETTING: AnalyticsSetting = {
   mode: 'standard',

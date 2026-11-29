@@ -13,7 +13,8 @@ import { AnalyticsSettingEditor } from '@/components/kouhou/analytics/setting-ed
 import { cn } from '@/lib/utils'
 
 const METRIC_OPTIONS = [
-  { key: 'impressions', label: '表示回数／リーチ' },
+  { key: 'impressions', label: '表示回数' },
+  { key: 'reach', label: 'リーチ' },
   { key: 'likes', label: 'いいね' },
   { key: 'replies', label: '返信／コメント' },
   { key: 'shares', label: 'シェア・リポスト' },
