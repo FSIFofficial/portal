@@ -207,6 +207,9 @@ export interface Post {
   article?: WebArticle | null
   /** Instagram の投稿の形（未設定はフィード）。ストーリーズは画像1枚ごとに1つのストーリーズになり、本文は載らない */
   igFormat?: IgFormat
+  /** イベント（宇宙知っトクの回など）の告知のとき、そのイベントと告知の枠 */
+  eventId?: string | null
+  slotKey?: string | null
   /** 公開済みのホームページの記事を、サイトに反映する予定（修正の更新・取り下げ）。次の定期処理で行う */
   siteSync?: SiteSync | null
   /** 本番：送信先での投稿ID（XのポストID／DiscordのメッセージID）。分析の取得に使う */
@@ -331,6 +334,25 @@ export interface CalendarEvent {
   deleted?: boolean
   updatedBy?: string
   updatedAt?: JstDateTime
+  /** 宇宙知っトクの回のとき */
+  shittoku?: ShittokuInfo | null
+}
+
+/** 宇宙知っトクの回の情報（イベントに付く） */
+export interface ShittokuInfo {
+  /** 回の番号（#015 なら 15） */
+  number: number
+  theme: string
+  /** 形式（講演・講座、ニュース解説&座談会 など） */
+  format: string
+  /** 手動で済ませた告知の枠（Peatix・note など、または広報管理の外で出したもの） */
+  manual: Record<string, { done: boolean; url?: string; at: JstDateTime; by: string }>
+  /** 手動の枠に貼る文章（Peatix のイベント名・詳細など。読み込んだ告知文から） */
+  texts: Record<string, { label: string; text: string }[]>
+  /** 終了後 */
+  attendees: number | null
+  /** 満足度の人数（5・4・3・2・1 の順） */
+  satisfaction: [number, number, number, number, number]
 }
 
 /** Discord のイベント（サーバーの「イベント」）として登録する設定と状態 */
@@ -435,6 +457,24 @@ export interface Settings {
   usersManagedBy?: 'access' | null
   /** ホームページのアカウントを一度足したら true（管理者が消したアカウントを足し直さない） */
   sitesAdded?: boolean
+  /** 宇宙知っトクの告知の決まり */
+  shittoku?: ShittokuSettings
+}
+
+export interface ShittokuSettings {
+  brandId: string
+  /** Discord のチャンネル告知に使うチャンネル */
+  discordChannelId: string | null
+  /** 作る投稿の種類 */
+  typeId: string | null
+  /** 前日・当日のリマインドの時刻 */
+  eveTime: string
+  dayTime: string
+  /** 開始・終了の時刻（新しい回の初期値） */
+  startTime: string
+  endTime: string
+  /** 告知文に入れる参加リンク（媒体ごと） */
+  links: Record<string, string>
 }
 
 export interface DemoFlags {

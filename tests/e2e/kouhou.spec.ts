@@ -328,3 +328,42 @@ test('広報管理：画像テンプレートをストーリーズの大きさ�
   await expect(page.getByText(/投稿用コピーを保存しました/)).toBeVisible()
   await expect(page.getByRole('radio', { name: 'ストーリーズ 9:16' })).toHaveAttribute('aria-checked', 'true')
 })
+
+test('広報管理：宇宙知っトクの回に告知文（.md）を読み込み、投稿と Discord のイベントをまとめて準備できる', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(String(e)))
+  await page.goto('./kouhou/events/')
+  await page.getByRole('tab', { name: '宇宙知っトク' }).click()
+  await page.getByRole('link', { name: '宇宙庁ってなに？' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: '宇宙庁ってなに？' })).toBeVisible()
+
+  await page.getByRole('button', { name: '告知文を読み込む' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.locator('#imp-file').setInputFiles('tests/e2e/fixtures/shittoku015.md')
+  await dialog.getByRole('button', { name: '読み込む' }).click()
+  await expect(dialog.getByRole('listitem', { name: 'Discord 前日' })).toBeVisible()
+  await expect(dialog.getByLabel('予定日時').nth(1)).toHaveValue('2026-12-01T20:00')
+  await expect(dialog.getByText(/まだ無い画像/)).toBeVisible()
+  // 告知文のファイル名どおりの画像を入れると、自動で各投稿に付く
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64')
+  await dialog.locator('input[type=file][multiple]').setInputFiles(
+    ['discord_event_1600x640.png', '1202_.jpg', 'peatix_1840x900.png', 'instagram_1080x1350.png', 'square_1080x1080.png'].map((name) => ({ name, mimeType: 'image/png', buffer: png })),
+  )
+  await expect(dialog.getByText('画像はすべてそろっています')).toBeVisible()
+  await dialog.getByRole('button', { name: /まとめて作成（投稿 8件）/ }).click()
+  await expect(page.getByText(/告知をまとめて準備しました（投稿 8件・Discord のイベント）/)).toBeVisible()
+
+  // 枠の状態：投稿は原稿、Discord のイベントは登録待ち、Peatix はコピー用の文章
+  const board = page.getByRole('region', { name: 'Discord' })
+  await expect(board.getByRole('listitem', { name: 'Discord 本告知' }).getByText('原稿')).toBeVisible()
+  await expect(board.getByRole('listitem', { name: 'Discord イベント登録' }).getByText('予約済み')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'イベント名をコピー' })).toBeVisible()
+  // 手動の枠を済みにできる
+  await page.getByRole('listitem', { name: '手動 Peatix' }).getByLabel('済み').check()
+  await expect(page.getByRole('listitem', { name: '手動 Peatix' }).getByText('済み', { exact: true }).first()).toBeVisible()
+
+  // 一覧に戻ると進み具合が出る
+  await page.getByRole('link', { name: '宇宙知っトク' }).click()
+  await expect(page.getByLabel('Discord 本告知：原稿')).toBeVisible()
+  expect(errors).toEqual([])
+})

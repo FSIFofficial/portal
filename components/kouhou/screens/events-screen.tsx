@@ -1,6 +1,8 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
+import { ShittokuTab } from '@/components/kouhou/shittoku/shittoku-list'
 import { ExternalLink, Plus, RotateCw, Trash2 } from 'lucide-react'
 import { Button } from '@/components/kouhou/ui/button'
 import { useScope } from '@/lib/kouhou/store/hooks'
@@ -8,12 +10,24 @@ import { runAction } from '@/lib/kouhou/store/store'
 import type { AppState, CalendarEvent } from '@/lib/kouhou/domain/types'
 import { canEditEvent, deleteEvent, retryEventSync, saveEvent, visibleEvents, type EventInput } from '@/lib/kouhou/domain/events'
 import { formatDateTime, isBefore } from '@/lib/kouhou/domain/time'
-import { Dialog, EmptyState, Field, Input, Notice, Pill, Segmented, Select, Switch, Textarea } from '@/components/kouhou/kit/primitives'
+import { Dialog, EmptyState, Field, Input, Notice, Pill, Segmented, Select, Switch, Tabs, Textarea } from '@/components/kouhou/kit/primitives'
 import { DateTimeInput } from '@/components/kouhou/kit/form-bits'
 import { BrandTag } from '@/components/kouhou/domain/tags'
 import { toastResult } from '@/components/kouhou/kit/toast'
 
 export function EventsScreen() {
+  const params = useSearchParams()
+  const [tab, setTab] = useState<'all' | 'shittoku'>(params.get('tab') === 'shittoku' ? 'shittoku' : 'all')
+  return (
+    <div className="flex flex-col gap-3">
+      <h1 className="text-xl font-bold">イベント</h1>
+      <Tabs label="イベントの種類" value={tab} onChange={setTab} items={[{ value: 'all', label: 'すべて' }, { value: 'shittoku', label: '宇宙知っトク' }]} />
+      {tab === 'all' ? <AllEvents /> : <ShittokuTab />}
+    </div>
+  )
+}
+
+function AllEvents() {
   const { s, user, brand } = useScope()
   const [when, setWhen] = useState<'upcoming' | 'past'>('upcoming')
   const [editing, setEditing] = useState<EventInput | null>(null)
@@ -35,8 +49,7 @@ export function EventsScreen() {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl font-bold">イベント</h1>
+      <div className="flex flex-wrap items-center justify-end gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <Segmented label="表示する期間" value={when} onChange={setWhen} items={[{ value: 'upcoming', label: 'これから' }, { value: 'past', label: '終わったもの' }]} />
           <Button size="sm" onClick={() => setEditing(blank())} disabled={!editableBrands.length}>
