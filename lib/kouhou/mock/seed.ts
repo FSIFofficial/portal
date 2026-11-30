@@ -339,6 +339,24 @@ function createBaseSeed(): AppState {
       { id: 'ev-3', title: '天文講座 第4回', brandId: 'b-cb', at: '2026-11-15T14:00' },
       { id: 'ev-4', title: 'Cosmo Base 公開ミーティング', brandId: 'b-cb', at: '2026-11-22T19:00', endAt: '2026-11-22T20:30', description: 'Cosmo Base の活動報告と今後の予定をお話しします。どなたでも参加できます。', location: '', discord: { serverId: 'srv-cb', place: 'channel', channelId: 'ch-cb-stage', imageAssetId: null, externalId: 'mock-ev-4', url: null, sync: null } },
       { id: 'ev-5', title: 'コンテスト応募締切', brandId: 'b-cb', at: '2026-11-30T23:59' },
+      {
+        id: 'ev-st14',
+        title: '宇宙知っトク #014「コンテンツ企画会議」',
+        brandId: 'b-cb',
+        at: '2026-07-22T20:00',
+        endAt: '2026-07-22T21:00',
+        location: 'Cosmo Base の Discord ボイスチャンネル（VC）',
+        shittoku: { number: 14, theme: 'コンテンツ企画会議', format: '企画', manual: { 'cb-monthly': { done: true, at: '2026-07-01T10:00', by: 'u-a' }, cbed: { done: true, at: '2026-07-01T10:00', by: 'u-a' } }, texts: {}, attendees: 6, satisfaction: [3, 2, 1, 0, 0] },
+      },
+      {
+        id: 'ev-st15',
+        title: '宇宙知っトク #015「宇宙庁ってなに？」',
+        brandId: 'b-cb',
+        at: '2026-12-02T20:00',
+        endAt: '2026-12-02T21:00',
+        location: 'Cosmo Base の Discord ボイスチャンネル（VC）',
+        shittoku: { number: 15, theme: '宇宙庁ってなに？', format: '講演・講座', manual: {}, texts: {}, attendees: null, satisfaction: [0, 0, 0, 0, 0] },
+      },
     ],
     assets: SEED_ASSETS,
     recurrences: [
@@ -349,7 +367,12 @@ function createBaseSeed(): AppState {
       { id: 'nt-1', at: '2026-11-05T17:05', channelId: 'ch-notify', mentions: ['@広報チーム'], text: '【候補日時の提示】パートナー紹介：天文同好会 に候補日時が3件提示されました（デモ・未送信）', postId: null },
       { id: 'nt-2', at: '2026-11-05T20:01', channelId: 'ch-notify', mentions: ['@広報チーム'], text: '【投稿失敗】Cosmo Base 天体写真コンテスト告知（Instagram）の投稿に失敗しました（デモ・未送信）', postId: null },
     ],
-    settings: { notifyChannelId: 'ch-notify', notifyMentions: ['@広報チーム'], promotionThreshold: 20 },
+    settings: {
+      notifyChannelId: 'ch-notify',
+      notifyMentions: ['@広報チーム'],
+      promotionThreshold: 20,
+      shittoku: { brandId: 'b-cb', discordChannelId: 'ch-event', typeId: 'pt-tips', eveTime: '20:00', dayTime: '12:00', startTime: '20:00', endTime: '21:00', links: { Discord: 'https://discord.gg/example', X: 'https://discord.gg/example-x', Instagram: 'https://discord.gg/example-ig' } },
+    },
     demo: { conflictOnNextSave: false, failNextDelivery: false },
     seq,
   }
