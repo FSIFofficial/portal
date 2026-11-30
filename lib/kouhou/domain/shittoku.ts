@@ -4,7 +4,8 @@
  * - Claude が書いた告知文一式（.md）を読み込み、Discord のイベントの登録と各投稿の原稿をまとめて作る
  * - 進捗確認のスプレッドシートへ書き戻す行を作る（GAS が書く）。最初にシートの行から回を取り込む
  */
-import type { AppState, CalendarEvent, IgFormat, JstDateTime, Platform, Post, ShittokuInfo, ShittokuSettings } from './types'
+import type { AppState, CalendarEvent, IgFormat, JstDateTime, Platform, Post, ShittokuInfo, ShittokuPrompt, ShittokuSettings, ShittokuTemplate } from './types'
+import { claudePromptFromTemplates } from './shittoku-templates'
 import type { Result } from './actions'
 import { createPosts, newId } from './actions'
 import { canEditEvent, saveEvent, type EventInput } from './events'
@@ -378,62 +379,38 @@ export function importAnnouncements(s: AppState, input: ImportInput): Result {
 
 /* ---------- Claude への依頼文 ---------- */
 
-export function claudePrompt(s: AppState, ev: CalendarEvent): string {
-  const cfg = shittokuSettings(s)
-  const info = ev.shittoku!
-  const date = dateOf(ev.at)
-  const links = Object.entries(cfg.links)
-    .filter(([, v]) => v)
-    .map(([k, v]) => `- ${k}：${v}`)
-    .join('\n')
-  return `Cosmo Base の「宇宙知っトク」の告知文一式を作ってください。
+/** Claude への依頼文（告知文のひな形・文章の決まりごと・この回の追加の指示から作る） */
+export const claudePrompt = (s: AppState, ev: CalendarEvent) => claudePromptFromTemplates(s, ev)
 
-# 回の情報
-- 名称：${shittokuName(info.number)}
-- テーマ：${info.theme}
-- 形式：${info.format || '（未定）'}
-- 日時：${date.replace(/-/g, '/')} ${ev.at.slice(11)}〜${ev.endAt ? ev.endAt.slice(11) : ''}
-- 会場：${ev.location || 'Cosmo Base の Discord ボイスチャンネル（VC）'}
-${links ? `\n# 参加リンク（媒体ごと）\n${links}\n` : ''}
-# 作る投稿
-1. Discord｜予定されているイベント（イベント名）…100文字まで
-2. Discord｜予定されているイベント（説明）…1000文字まで
-3. Discord｜チャンネル告知（本告知）
-4. Discord｜チャンネル告知（前日リマインド）
-5. Discord｜チャンネル告知（当日リマインド）
-6〜9. Peatix｜イベント名／イベント詳細／会場・配信設定（配信プラットフォームURL）／会場・配信設定（参加方法）
-10. X｜本告知（280文字以内の目安）
-11. X｜前日リマインド
-12. X｜当日リマインド
-13. Instagram｜フィード投稿（キャプション。2200文字・ハッシュタグ30個まで）
-14. Instagram｜ストーリーズ（本文なし。画像に入れる文字の案を本文に）
-15. CBED｜イベント詳細（Peatix のイベント詳細と同じ構成で、参加リンク・コミュニティーの紹介は入れない）
-    - 1行目【Cosmo Baseで宇宙知っトク #番号】、2行目にサブタイトル、空行のあと導入の段落
-    - 🌠 「Cosmo Baseで宇宙知っトク」とは？／💡 こんな方におすすめ！／📅 開催概要（テーマ・日時・開催場所・注意事項）／🔗 参加方法（「時間になったらVCに入るだけでOKです！」まで）
+const TIMINGS = ['作成時', '前日', '当日']
 
-# 出力の形式（この形をそのまま守ってください。Markdown のファイルとして出力）
-\`\`\`
-# ${shittokuName(info.number)}「${info.theme}」 告知文一式
+/** この回の告知文の作り方（追加の指示・ひな形の書き換え・外す・追加）を保存する */
+export function setShittokuPrompt(s: AppState, id: string, prompt: ShittokuPrompt): Result {
+  const e = editable(s, id)
+  if (typeof e === 'string') return { ok: false, message: e }
+  for (const t of prompt.extras) {
+    if (!t.platform.trim() || !t.kind.trim()) return { ok: false, message: '足す投稿の投稿先と種類を入力してください' }
+    if (!TIMINGS.includes(t.timing)) return { ok: false, message: '投稿タイミングは作成時・前日・当日のどれかです' }
+  }
+  e.info.prompt = {
+    notes: prompt.notes.slice(0, 4000),
+    overrides: Object.fromEntries(Object.entries(prompt.overrides).filter(([, v]) => typeof v === 'string')),
+    excluded: [...new Set(prompt.excluded)],
+    extras: prompt.extras.map((t, i) => ({ ...t, id: t.id || `extra-${i + 1}`, platform: t.platform.trim(), kind: t.kind.trim(), image: t.image.trim() || 'なし' })),
+  }
+  return { ok: true, message: 'この回の告知文の作り方を保存しました' }
+}
 
-## [POST 01] Discord｜予定されているイベント（イベント名）
-- 投稿先: Discord
-- 種類: 予定されているイベント（イベント名）
-- 投稿タイミング: 作成時
-- 画像: discord_event_1600x640.png
-- リンク: なし
-- 設定: 開始 ${date.replace(/-/g, '/')} ${ev.at.slice(11)}　終了 ${date.replace(/-/g, '/')} ${ev.endAt ? ev.endAt.slice(11) : ''}　場所 ボイスチャンネル
-
------本文ここから-----
-（本文）
------本文ここまで-----
-
-## [POST 02] …（以下同じ形で15件）
-\`\`\`
-
-- 投稿タイミングは「作成時」「前日」「当日」のどれか（前日・当日は ${addDays(date, -1).replace(/-/g, '/')}（前日）のように日付を付けてもよい）
-- 画像はファイル名だけを書く（なしのときは「なし」）。同じ画像を使う投稿は同じファイル名にする
-- 本文は「-----本文ここから-----」と「-----本文ここまで-----」の間に、そのまま投稿できる形で書く
-`
+/** 告知文のひな形（管理者の設定）の確認 */
+export function templateIssue(list: ShittokuTemplate[]): string | null {
+  const ids = new Set<string>()
+  for (const t of list) {
+    if (!t.platform.trim() || !t.kind.trim()) return 'ひな形の投稿先と種類を入力してください'
+    if (!TIMINGS.includes(t.timing)) return '投稿タイミングは作成時・前日・当日のどれかです'
+    if (ids.has(t.id)) return `ひな形の ID が重なっています（${t.id}）`
+    ids.add(t.id)
+  }
+  return null
 }
 
 /* ---------- 進捗シート ---------- */

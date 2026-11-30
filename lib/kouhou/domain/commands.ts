@@ -41,7 +41,7 @@ import {
 import { canView, getUser } from './rules'
 import { saveEvent, deleteEvent, retryEventSync } from './events'
 import { updateAsset, groupAssets, deleteAsset, groupName } from './assets'
-import { saveEpisode, setShittokuManual, saveShittokuResult, importAnnouncements, setShittokuTexts } from './shittoku'
+import { saveEpisode, setShittokuManual, saveShittokuResult, importAnnouncements, setShittokuTexts, setShittokuPrompt } from './shittoku'
 import { createLiveSeed } from '../mock/live-seed'
 
 /* ---------- アップロードした画像 ---------- */
@@ -283,6 +283,7 @@ export const COMMANDS: Record<string, (s: AppState, ...args: any[]) => Result> =
   saveShittokuResult,
   importAnnouncements,
   setShittokuTexts,
+  setShittokuPrompt,
 }
 
 /** 関数からコマンド名を引く（デモ専用の操作は null） */

@@ -25,6 +25,7 @@ import {
   type ParsedItem,
   type Target,
 } from '@/lib/kouhou/domain/shittoku'
+import { blanksIn, buildAnnouncementMd } from '@/lib/kouhou/domain/shittoku-templates'
 import type { AppState, Asset, CalendarEvent } from '@/lib/kouhou/domain/types'
 
 type Row = { item: ParsedItem; target: Target; include: boolean; at: string | null; body: string; image: string | null | undefined; channelId: string | null }
@@ -90,6 +91,8 @@ export function ImportWizard({ ev, onClose }: { ev: CalendarEvent; onClose: () =
 
   const submit = async () => {
     if (!rows) return
+    const blanks = rows.filter((r) => r.include && blanksIn(r.body) > 0).length
+    if (blanks && !window.confirm(`［…］（まだ書いていない部分）が残っている投稿が ${blanks}件あります。このまま原稿を作りますか？（あとで投稿の画面で直せます）`)) return
     const items: ImportInput['items'] = []
     const texts: NonNullable<ImportInput['texts']> = {}
     for (const r of rows) {
@@ -152,6 +155,16 @@ export function ImportWizard({ ev, onClose }: { ev: CalendarEvent; onClose: () =
           <>
             <Button variant="outline" onClick={onClose}>
               キャンセル
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => {
+                const md = buildAnnouncementMd(s, ev)
+                setText(md)
+                read(md)
+              }}
+            >
+              ひな形から作る（Claude を使わない）
             </Button>
             <Button onClick={() => read(text)} disabled={!text.trim()}>
               読み込む
@@ -232,6 +245,7 @@ export function ImportWizard({ ev, onClose }: { ev: CalendarEvent; onClose: () =
                       POST {r.item.postId}｜{label(r.target)}
                     </label>
                     {r.target.to === 'unknown' && <Pill tone="warning">{r.item.platform}・{r.item.kind}</Pill>}
+                    {r.include && blanksIn(r.body) > 0 && <Pill tone="warning">［…］がまだ {blanksIn(r.body)} か所</Pill>}
                   </div>
                   {r.include && def && (
                     <div className="grid gap-2 sm:grid-cols-3">
