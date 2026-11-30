@@ -84,9 +84,14 @@ const RANK: SlotState[] = ['none', 'draft', 'review', 'failed', 'scheduled', 'pu
 
 export const slotPosts = (s: AppState, ev: CalendarEvent, key: string): Post[] => s.posts.filter((p) => p.eventId === ev.id && p.slotKey === key && p.status !== 'cancelled')
 
+/** 開催日・名称・テーマ・形式がそろっているか（進捗シートに載せる内容） */
+export const episodeComplete = (ev: CalendarEvent) => !!(ev.shittoku && ev.at && ev.shittoku.theme.trim() && ev.shittoku.format.trim())
+
 export function slotState(s: AppState, ev: CalendarEvent, key: string): SlotState {
   const info = ev.shittoku
   if (info?.manual[key]?.done) return 'done'
+  // CB 1か月予定：メンバーサイトは進捗シートの開催日・名称・テーマ・形式から作られるので、シートに書き込めたら済み（デモはそろっていれば済み）
+  if (key === 'cb-monthly') return episodeComplete(ev) && (!s.live || info?.sheetSynced) ? 'done' : 'none'
   const def = slotOf(key)
   if (def?.kind === 'event') {
     const d = ev.discord
@@ -167,6 +172,17 @@ export function setShittokuManual(s: AppState, id: string, key: string, done: bo
   if (done) e.info.manual[key] = { done: true, ...(url.trim() ? { url: url.trim() } : {}), at: s.now, by: s.currentUserId ?? '' }
   else delete e.info.manual[key]
   return { ok: true, message: done ? `${slotOf(key)!.group === '手動' ? '' : slotOf(key)!.group + ' '}${slotOf(key)!.label}を済みにしました` : '済みを外しました' }
+}
+
+/** 手動の枠に貼る文章（コピー用）を直す。空の文章は消す */
+export function setShittokuTexts(s: AppState, id: string, key: string, texts: { label: string; text: string }[]): Result {
+  const e = editable(s, id)
+  if (typeof e === 'string') return { ok: false, message: e }
+  if (!slotOf(key)) return { ok: false, message: '告知の枠が見つかりません' }
+  const list = texts.map((t) => ({ label: t.label.trim() || '文章', text: t.text.replace(/\s+$/, '') })).filter((t) => t.text.trim())
+  if (list.length) e.info.texts[key] = list
+  else delete e.info.texts[key]
+  return { ok: true, message: '文章を保存しました' }
 }
 
 export function saveShittokuResult(s: AppState, id: string, attendees: number | null, satisfaction: [number, number, number, number, number]): Result {
@@ -391,6 +407,9 @@ ${links ? `\n# 参加リンク（媒体ごと）\n${links}\n` : ''}
 12. X｜当日リマインド
 13. Instagram｜フィード投稿（キャプション。2200文字・ハッシュタグ30個まで）
 14. Instagram｜ストーリーズ（本文なし。画像に入れる文字の案を本文に）
+15. CBED｜イベント詳細（Peatix のイベント詳細と同じ構成で、参加リンク・コミュニティーの紹介は入れない）
+    - 1行目【Cosmo Baseで宇宙知っトク #番号】、2行目にサブタイトル、空行のあと導入の段落
+    - 🌠 「Cosmo Baseで宇宙知っトク」とは？／💡 こんな方におすすめ！／📅 開催概要（テーマ・日時・開催場所・注意事項）／🔗 参加方法（「時間になったらVCに入るだけでOKです！」まで）
 
 # 出力の形式（この形をそのまま守ってください。Markdown のファイルとして出力）
 \`\`\`
@@ -408,7 +427,7 @@ ${links ? `\n# 参加リンク（媒体ごと）\n${links}\n` : ''}
 （本文）
 -----本文ここまで-----
 
-## [POST 02] …（以下同じ形で14件）
+## [POST 02] …（以下同じ形で15件）
 \`\`\`
 
 - 投稿タイミングは「作成時」「前日」「当日」のどれか（前日・当日は ${addDays(date, -1).replace(/-/g, '/')}（前日）のように日付を付けてもよい）

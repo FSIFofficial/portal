@@ -41,7 +41,7 @@ import {
 import { canView, getUser } from './rules'
 import { saveEvent, deleteEvent, retryEventSync } from './events'
 import { updateAsset, groupAssets, deleteAsset, groupName } from './assets'
-import { saveEpisode, setShittokuManual, saveShittokuResult, importAnnouncements } from './shittoku'
+import { saveEpisode, setShittokuManual, saveShittokuResult, importAnnouncements, setShittokuTexts } from './shittoku'
 import { createLiveSeed } from '../mock/live-seed'
 
 /* ---------- アップロードした画像 ---------- */
@@ -282,6 +282,7 @@ export const COMMANDS: Record<string, (s: AppState, ...args: any[]) => Result> =
   setShittokuManual,
   saveShittokuResult,
   importAnnouncements,
+  setShittokuTexts,
 }
 
 /** 関数からコマンド名を引く（デモ専用の操作は null） */
@@ -413,4 +414,5 @@ export { runClock, createLiveSeed }
 export { ensureSiteAccounts, siteRow, SITES, bodyImageIds } from './web'
 export { instagramIssue } from './rules'
 export { notify } from './actions'
-export { importShittokuRows, shittokuSheetRow, episodes as shittokuEpisodes } from './shittoku'
+export { importShittokuRows, shittokuSheetRow, episodes as shittokuEpisodes, episodeComplete, setShittokuManual } from './shittoku'
+export { canEditEvent } from './events'

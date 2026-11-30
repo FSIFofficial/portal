@@ -358,6 +358,14 @@ test('広報管理：宇宙知っトクの回に告知文（.md）を読み込�
   await expect(board.getByRole('listitem', { name: 'Discord 本告知' }).getByText('原稿')).toBeVisible()
   await expect(board.getByRole('listitem', { name: 'Discord イベント登録' }).getByText('予約済み')).toBeVisible()
   await expect(page.getByRole('button', { name: 'イベント名をコピー' })).toBeVisible()
+  // CBED はコピー用の文章、CB 1か月予定は開催日・名称・テーマ・形式がそろっていれば済み
+  await expect(page.getByRole('listitem', { name: '手動 CBED' }).getByRole('button', { name: 'イベント詳細をコピー' })).toBeVisible()
+  await expect(page.getByRole('listitem', { name: '手動 CB 1か月予定' }).locator('span', { hasText: /^済み$/ }).first()).toBeVisible()
+  // CB TOP スライダ：サムネイルを上げると済み
+  const slider = page.getByRole('listitem', { name: '手動 CB TOPスライダ' })
+  await slider.getByLabel('サムネイルの画像').selectOption({ label: 'square_1080x1080' })
+  await slider.getByRole('button', { name: 'サムネイルを上げる' }).click()
+  await expect(slider.getByText('public/shittoku/15.png', { exact: false }).last()).toBeVisible()
   // 手動の枠を済みにできる
   await page.getByRole('listitem', { name: '手動 Peatix' }).getByLabel('済み').check()
   await expect(page.getByRole('listitem', { name: '手動 Peatix' }).getByText('済み', { exact: true }).first()).toBeVisible()

@@ -353,6 +353,8 @@ export interface ShittokuInfo {
   attendees: number | null
   /** 満足度の人数（5・4・3・2・1 の順） */
   satisfaction: [number, number, number, number, number]
+  /** 本番：開催日・名称・テーマ・形式を進捗シートに書き込めた（メンバーサイトの「1か月予定」に載る） */
+  sheetSynced?: boolean
 }
 
 /** Discord のイベント（サーバーの「イベント」）として登録する設定と状態 */

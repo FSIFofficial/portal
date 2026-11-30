@@ -5,12 +5,13 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { ArrowLeft, CheckCheck, ClipboardCopy, Copy, ExternalLink, FileUp, PenLine } from 'lucide-react'
+import { ArrowLeft, CheckCheck, ClipboardCopy, Copy, ExternalLink, FileUp, ImageUp, PenLine, Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/kouhou/ui/button'
-import { EmptyState, Field, Input, Panel, Pill } from '@/components/kouhou/kit/primitives'
+import { Dialog, EmptyState, Field, Input, Panel, Pill, Select, Textarea } from '@/components/kouhou/kit/primitives'
+import { UploadZone, useImageUploader } from '@/components/kouhou/assets/upload-zone'
 import { toast, toastResult } from '@/components/kouhou/kit/toast'
 import { PostId } from '@/components/kouhou/domain/tags'
-import { runAction } from '@/lib/kouhou/store/store'
+import { liveAdmin, runAction, useLiveMeta } from '@/lib/kouhou/store/store'
 import { useScope } from '@/lib/kouhou/store/hooks'
 import { canEditEvent } from '@/lib/kouhou/domain/events'
 import { approveContent, approveSchedule } from '@/lib/kouhou/domain/actions'
@@ -22,6 +23,7 @@ import {
   satisfactionAverage,
   saveShittokuResult,
   setShittokuManual,
+  setShittokuTexts,
   shittokuName,
   slotPosts,
   slotState,
@@ -198,6 +200,9 @@ function SlotRow({ s, ev, slotKey, canEdit }: { s: AppState; ev: CalendarEvent; 
           </button>
         </span>
       ))}
+      {slotKey === 'cb-monthly' && st !== 'done' && <span className="text-xs text-muted-foreground">開催日・名称・テーマ・形式がそろい、進捗シートに書き込まれると自動で済みになります</span>}
+      {slotKey === 'cb-slider' && canEdit && <ThumbUploader s={s} ev={ev} />}
+      {canEdit && def.kind === 'manual' && <TextsEditor ev={ev} slotKey={slotKey} />}
       {canEdit && (def.kind === 'manual' || (!posts.length && st !== 'published')) && (
         <span className="flex items-center gap-1.5">
           {def.kind === 'manual' && <Input aria-label={`${def.label}の URL`} placeholder="URL（任意）" value={url} onChange={(e) => setUrl(e.target.value)} className="h-7 text-xs" />}
@@ -213,6 +218,99 @@ function SlotRow({ s, ev, slotKey, canEdit }: { s: AppState; ev: CalendarEvent; 
         </span>
       )}
     </li>
+  )
+}
+
+/** CB TOP スライダ：サムネイルをメンバーサイトのリポジトリ（public/shittoku/<回の番号>）に上げる */
+function ThumbUploader({ s, ev }: { s: AppState; ev: CalendarEvent }) {
+  const [assetId, setAssetId] = useState('')
+  const { pending } = useLiveMeta()
+  const n = ev.shittoku!.number
+  const images = s.assets.filter((a) => a.brandId === ev.brandId && (a.kind === 'image' || a.kind === 'background') && (!s.live || a.fileId)).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+  const uploader = useImageUploader(
+    () => ({ kind: 'image', brandId: ev.brandId, purpose: `知っトク#${String(n).padStart(3, '0')}` }),
+    (id) => setAssetId(id),
+  )
+  const send = () =>
+    void toastResult(
+      s.live
+        ? liveAdmin('shittokuThumb', { eventId: ev.id, assetId })
+        : runAction(setShittokuManual, ev.id, 'cb-slider', true, `https://github.com/cosmo-base/member_only/blob/main/public/shittoku/${n}.png`).then((r) => (r.ok ? { ...r, message: 'サムネイルを上げました（デモ：実際には上げていません）' } : r)),
+    )
+  return (
+    <span className="flex flex-col gap-1.5 rounded border border-dashed p-2">
+      <span className="text-xs text-muted-foreground">メンバーサイトの public/shittoku/{n}.（拡張子）に上げます</span>
+      <Select aria-label="サムネイルの画像" value={assetId} onChange={(e) => setAssetId(e.target.value)} className="h-8 text-xs">
+        <option value="">画像を選ぶ</option>
+        {images.map((a) => (
+          <option key={a.id} value={a.id}>
+            {a.name}
+          </option>
+        ))}
+      </Select>
+      <UploadZone uploader={uploader} compact label="新しい画像を入れる" hint="" />
+      <Button size="sm" variant="outline" className="gap-1" disabled={!assetId || pending > 0 || uploader.busy} onClick={send}>
+        <ImageUp className="size-3.5" aria-hidden />
+        サムネイルを上げる
+      </Button>
+    </span>
+  )
+}
+
+/** 手動の枠のコピー用の文章（Peatix のイベント詳細・CBED の本文など）を直す */
+function TextsEditor({ ev, slotKey }: { ev: CalendarEvent; slotKey: string }) {
+  const [open, setOpen] = useState(false)
+  const [list, setList] = useState<{ label: string; text: string }[]>([])
+  const def = SLOTS.find((x) => x.key === slotKey)!
+  const start = () => {
+    const cur = ev.shittoku!.texts[slotKey] ?? []
+    setList(cur.length ? cur.map((t) => ({ ...t })) : [{ label: slotKey === 'cbed' ? 'イベント詳細' : '文章', text: '' }])
+    setOpen(true)
+  }
+  const save = async () => {
+    const r = await toastResult(runAction(setShittokuTexts, ev.id, slotKey, list))
+    if (r.ok) setOpen(false)
+  }
+  return (
+    <>
+      <button type="button" className="w-fit text-xs text-primary underline underline-offset-2" onClick={start}>
+        {ev.shittoku!.texts[slotKey]?.length ? 'コピー用の文章を編集' : 'コピー用の文章を入れる'}
+      </button>
+      {open && (
+        <Dialog
+          open
+          onClose={() => setOpen(false)}
+          title={`${def.label} のコピー用の文章`}
+          size="lg"
+          footer={
+            <>
+              <Button variant="outline" onClick={() => setOpen(false)}>
+                キャンセル
+              </Button>
+              <Button onClick={save}>保存</Button>
+            </>
+          }
+        >
+          <div className="flex flex-col gap-3">
+            {list.map((t, i) => (
+              <div key={i} className="flex flex-col gap-1.5 rounded-md border p-2">
+                <span className="flex items-center gap-2">
+                  <Input aria-label="見出し" value={t.label} onChange={(e) => setList((l) => l.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))} className="h-8" />
+                  <Button size="sm" variant="ghost" aria-label="この文章を消す" onClick={() => setList((l) => l.filter((_, j) => j !== i))}>
+                    <Trash2 className="size-4" aria-hidden />
+                  </Button>
+                </span>
+                <Textarea aria-label={`${t.label}の文章`} rows={8} value={t.text} onChange={(e) => setList((l) => l.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))} />
+              </div>
+            ))}
+            <Button size="sm" variant="outline" className="w-fit gap-1" onClick={() => setList((l) => [...l, { label: '文章', text: '' }])}>
+              <Plus className="size-4" aria-hidden />
+              文章を足す
+            </Button>
+          </div>
+        </Dialog>
+      )}
+    </>
   )
 }
 
