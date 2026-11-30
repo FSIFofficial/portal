@@ -19,7 +19,6 @@ import { canApproveContent, canApproveSchedule } from '@/lib/kouhou/domain/rules
 import {
   SLOTS,
   SLOT_STATE_LABEL,
-  claudePrompt,
   satisfactionAverage,
   saveShittokuResult,
   setShittokuManual,
@@ -34,6 +33,7 @@ import { cn } from '@/lib/utils'
 import { STATE_CLASS } from './shittoku-list'
 import { EpisodeEditor, episodeInputOf } from './episode-editor'
 import { ImportWizard } from './import-wizard'
+import { PromptDialog } from './prompt-dialog'
 
 export function ShittokuEpisodeRoute() {
   const id = useSearchParams().get('id') ?? ''
@@ -52,6 +52,7 @@ export function ShittokuEpisode({ id }: { id: string }) {
   const ev = s.events.find((e) => e.id === id && e.shittoku && !e.deleted)
   const [editing, setEditing] = useState(false)
   const [importing, setImporting] = useState(false)
+  const [prompting, setPrompting] = useState(false)
   if (!ev) {
     return (
       <div className="flex flex-col gap-4">
@@ -98,9 +99,9 @@ export function ShittokuEpisode({ id }: { id: string }) {
                 <PenLine className="size-4" aria-hidden />
                 回を編集
               </Button>
-              <Button size="sm" variant="outline" className="gap-1" onClick={() => copy(claudePrompt(s, ev), 'Claude への依頼文')}>
+              <Button size="sm" variant="outline" className="gap-1" onClick={() => setPrompting(true)}>
                 <ClipboardCopy className="size-4" aria-hidden />
-                Claude への依頼文をコピー
+                告知文の作り方・Claude への依頼文
               </Button>
               <Button size="sm" className="gap-1" onClick={() => setImporting(true)}>
                 <FileUp className="size-4" aria-hidden />
@@ -140,6 +141,7 @@ export function ShittokuEpisode({ id }: { id: string }) {
 
       {editing && <EpisodeEditor initial={episodeInputOf(ev)} onClose={() => setEditing(false)} />}
       {importing && <ImportWizard ev={ev} onClose={() => setImporting(false)} />}
+      {prompting && <PromptDialog ev={ev} canEdit={canEdit} onClose={() => setPrompting(false)} />}
     </div>
   )
 }

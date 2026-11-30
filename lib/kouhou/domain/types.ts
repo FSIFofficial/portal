@@ -355,6 +355,34 @@ export interface ShittokuInfo {
   satisfaction: [number, number, number, number, number]
   /** 本番：開催日・名称・テーマ・形式を進捗シートに書き込めた（メンバーサイトの「1か月予定」に載る） */
   sheetSynced?: boolean
+  /** この回の告知文の作り方（追加の指示・ひな形の書き換え・外す・追加） */
+  prompt?: ShittokuPrompt
+}
+
+/** 告知文のひな形（1投稿ぶん）。本文の {テーマ} などは回の情報で埋まり、［…］は回ごとに書く */
+export interface ShittokuTemplate {
+  id: string
+  /** 投稿先（Discord・X・Instagram・Peatix・CBED・note・UNION など） */
+  platform: string
+  /** 種類（本告知・前日リマインド・イベント詳細 など） */
+  kind: string
+  timing: '作成時' | '前日' | '当日'
+  /** 画像のファイル名（なしは「なし」） */
+  image: string
+  body: string
+  /** Discord のイベントの設定（開始・終了・場所） */
+  settings?: string
+}
+
+export interface ShittokuPrompt {
+  /** この回だけの追加の指示（例：約4か月ぶりの再開であることを入れる） */
+  notes: string
+  /** この回だけ書き換えたひな形（ひな形の id → 本文） */
+  overrides: Record<string, string>
+  /** この回では作らないひな形の id */
+  excluded: string[]
+  /** この回だけ足す投稿 */
+  extras: ShittokuTemplate[]
 }
 
 /** Discord のイベント（サーバーの「イベント」）として登録する設定と状態 */
@@ -477,6 +505,10 @@ export interface ShittokuSettings {
   endTime: string
   /** 告知文に入れる参加リンク（媒体ごと） */
   links: Record<string, string>
+  /** 文章の決まりごと（トーン）。未設定は #015 をもとにした既定 */
+  style?: string
+  /** 告知文のひな形。未設定は #015 をもとにした既定 */
+  templates?: ShittokuTemplate[]
 }
 
 export interface DemoFlags {

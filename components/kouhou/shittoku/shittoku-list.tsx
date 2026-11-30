@@ -4,7 +4,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { FileDown, Plus, Settings } from 'lucide-react'
+import { FileDown, FileText, Plus, Settings } from 'lucide-react'
 import { Button } from '@/components/kouhou/ui/button'
 import { useScope } from '@/lib/kouhou/store/hooks'
 import { liveAdmin } from '@/lib/kouhou/store/store'
@@ -17,6 +17,7 @@ import type { AppState, CalendarEvent } from '@/lib/kouhou/domain/types'
 import { cn } from '@/lib/utils'
 import { EpisodeEditor, nextEpisodeInput } from './episode-editor'
 import { ShittokuSettingsDialog } from './settings-dialog'
+import { TemplatesDialog } from './templates-dialog'
 
 export const STATE_CLASS: Record<SlotState, string> = {
   none: 'bg-card border-border',
@@ -63,6 +64,7 @@ export function ShittokuTab() {
   const cfg = shittokuSettings(s)
   const [creating, setCreating] = useState(false)
   const [settings, setSettings] = useState(false)
+  const [templates, setTemplates] = useState(false)
   const list = [...episodes(s)].reverse()
   const canEdit = canEditEvent(s, user?.id ?? null, cfg.brandId)
 
@@ -71,6 +73,12 @@ export function ShittokuTab() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-muted-foreground">告知の進み具合は、作った投稿の状態から自動で付きます（手動の告知は回の画面で「済み」にします）。{s.live && '進捗確認のスプレッドシートにも自動で書き戻します。'}</p>
         <div className="flex flex-wrap gap-2">
+          {user?.isAdmin && (
+            <Button size="sm" variant="outline" className="gap-1" onClick={() => setTemplates(true)}>
+              <FileText className="size-4" aria-hidden />
+              告知文のひな形
+            </Button>
+          )}
           {user?.isAdmin && (
             <Button size="sm" variant="outline" className="gap-1" onClick={() => setSettings(true)}>
               <Settings className="size-4" aria-hidden />
@@ -137,6 +145,7 @@ export function ShittokuTab() {
       )}
       {creating && <EpisodeEditor initial={nextEpisodeInput(s)} onClose={() => setCreating(false)} />}
       {settings && <ShittokuSettingsDialog onClose={() => setSettings(false)} />}
+      {templates && <TemplatesDialog onClose={() => setTemplates(false)} />}
     </div>
   )
 }
