@@ -27,7 +27,7 @@ export function NotifySection() {
   return (
     <Panel title="Discord通知" id="notify">
       <div className="flex flex-col gap-4">
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <Field label="通知先チャンネル（1つ）" htmlFor="nt-ch">
             <Select
               id="nt-ch"

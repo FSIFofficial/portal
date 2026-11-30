@@ -269,7 +269,7 @@ function EditorBody({ origin, postId, onSaved, userId }: { origin: Asset; postId
         </div>
       </header>
 
-      <div className="grid gap-4 lg:grid-cols-[220px_minmax(0,1fr)_280px]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[220px_minmax(0,1fr)_280px]">
         <Panel
           title="レイヤー"
           actions={
@@ -359,7 +359,11 @@ function EditorBody({ origin, postId, onSaved, userId }: { origin: Asset; postId
           <p className="text-center text-xs text-muted-foreground">
             ドラッグで移動・右下のハンドルでサイズ変更。中央付近で自動的に揃います。矢印キーで1%（Shiftで5%）移動。
           </p>
-          <Notice tone="muted">画像ファイルへの書き出しは未対応です。保存されるのは編集データとプレビューで、いつでも再編集できます。</Notice>
+          <Notice tone="muted">
+            {s.live
+              ? `保存すると、${sizeOf(edit).w}×${sizeOf(edit).h} の PNG に書き出して送信に使います。編集データも残るので、いつでも再編集できます。`
+              : 'デモでは画像ファイルへの書き出しはしません（本番では保存すると PNG に書き出して送信に使います）。編集データはいつでも再編集できます。'}
+          </Notice>
         </div>
 
         <div className="flex flex-col gap-4">

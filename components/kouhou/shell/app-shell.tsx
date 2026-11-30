@@ -1,5 +1,6 @@
 'use client'
 
+import { KOUHOU_APP_VERSION } from '@/lib/kouhou/live'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
@@ -89,7 +90,7 @@ function Logo() {
       </span>
       <span className="flex flex-col leading-tight">
         <span className="text-sm font-bold">FSIF 広報管理</span>
-        <span className="text-[10px] text-muted-foreground">内部向けツール</span>
+        <span className="text-[10px] text-muted-foreground">内部向けツール・v{KOUHOU_APP_VERSION}</span>
       </span>
     </Link>
   )
@@ -148,15 +149,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <NavList />
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-card px-2 md:px-4">
+          <header className="sticky top-0 z-30 flex h-14 items-center gap-1.5 border-b bg-card px-2 sm:gap-2 md:px-4">
             <button type="button" onClick={() => setDrawer(true)} className="rounded-md p-2.5 hover:bg-muted lg:hidden" aria-label="メニューを開く">
               <Menu className="size-5" />
             </button>
             <label className="sr-only" htmlFor="brand-filter">
               表示ブランド
             </label>
-            <Select id="brand-filter" value={ui.brand} onChange={(e) => setBrandFilter(e.target.value)} className="w-auto max-w-44 md:w-52">
-              <option value="all">すべてのブランド</option>
+            <Select id="brand-filter" value={ui.brand} onChange={(e) => setBrandFilter(e.target.value)} className="w-auto min-w-0 max-w-32 sm:max-w-44 md:w-52 md:max-w-none">
+              <option value="all">全ブランド</option>
               {s.brands.map((b) => (
                 <option key={b.id} value={b.id}>
                   {b.name}
@@ -183,7 +184,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 className="h-9 w-full rounded-md border border-input bg-muted pr-3 pl-8 text-sm outline-none focus-visible:border-ring focus-visible:bg-card"
               />
             </form>
-            <div className="ml-auto flex items-center gap-1.5">
+            <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5">
               <Link href="/kouhou/posts" className="rounded-md p-2.5 hover:bg-muted md:hidden" aria-label="検索">
                 <Search className="size-5" />
               </Link>
@@ -197,6 +198,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => setDemo(true)}
+                aria-label="デモ操作"
                 className="inline-flex h-10 items-center gap-1.5 rounded-md border border-dashed border-warning/60 px-2.5 text-xs font-bold text-warning hover:bg-warning-soft md:h-8"
               >
                 <FlaskConical className="size-4" aria-hidden />

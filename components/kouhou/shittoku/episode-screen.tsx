@@ -123,7 +123,7 @@ export function ShittokuEpisode({ id }: { id: string }) {
           ) : undefined
         }
       >
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
           {[...new Set(SLOTS.map((x) => x.group))].map((g) => (
             <section key={g} className="flex flex-col gap-2 rounded-md border p-3" aria-label={g}>
               <h2 className="text-sm font-bold">{g}</h2>

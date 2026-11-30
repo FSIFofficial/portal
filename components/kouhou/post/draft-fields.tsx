@@ -27,7 +27,7 @@ export function DraftFieldsForm({
   const pastSchedule = !!value.scheduledAt && !isBefore(s.now, value.scheduledAt)
 
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
       <Field label="管理用タイトル" htmlFor="f-title" required className="md:col-span-2" hint="社内管理用です。投稿本文には含まれません">
         <Input id="f-title" value={value.title} onChange={(e) => onChange({ title: e.target.value })} disabled={disabled} />
       </Field>

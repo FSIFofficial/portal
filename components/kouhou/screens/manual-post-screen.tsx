@@ -61,7 +61,7 @@ export function ManualPostScreen() {
       </Notice>
 
       <Panel title="記録内容">
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <Field label="管理用タイトル" htmlFor="m-title" required className="md:col-span-2">
             <Input id="m-title" value={input.title} onChange={(e) => set({ title: e.target.value })} />
           </Field>

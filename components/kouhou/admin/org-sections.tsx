@@ -287,7 +287,7 @@ export function AccountsSection() {
       </div>
       <p className="px-3 pb-3 text-xs text-muted-foreground">
         {s.live
-          ? 'Xは「Xと接続」でアカウントごとのトークンを登録します。Discordは下の「Discord」でサーバーIDを入れてチャンネルを取得すると接続済みになります。Instagramの自動送信は未対応です。追加直後は管理者以外に権限がありません。'
+          ? 'Xは「Xと接続」でアカウントごとのトークンを登録します。Discordは下の「Discord」でサーバーIDを入れてチャンネルを取得すると接続済みになります。Instagramは「Instagramと接続」でログインして許可すると接続済みになります（プロアカウントが必要）。追加直後は管理者以外に権限がありません。'
           : '接続状態はモックです。実際のSNS連携・認証は行いません。追加直後は管理者以外に権限がありません。'}
       </p>
     </Panel>
