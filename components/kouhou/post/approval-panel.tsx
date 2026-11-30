@@ -450,9 +450,9 @@ export function ApprovalPanel({ post }: { post: Post }) {
   const done = (r: Promise<Result>) => toastResult(r).then((x) => x.ok)
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="@container flex flex-col gap-4">
       <PendingChangeCard post={post} open={setDialog} />
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid gap-4 @2xl:grid-cols-2">
         <ContentCard post={post} open={setDialog} />
         <ScheduleCard post={post} open={setDialog} />
       </div>

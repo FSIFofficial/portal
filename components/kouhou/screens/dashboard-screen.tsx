@@ -43,7 +43,7 @@ export function DashboardScreen() {
         ))}
       </ul>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Panel title="自分の次の作業" actions={<span className="tabular text-xs text-muted-foreground">{next.length}件</span>}>
           {next.length ? (
             <ul className="flex flex-col gap-2">

@@ -418,3 +418,20 @@ test('広報管理：知っトクの告知文のひな形をそろえ、回ご�
   await expect(dialog.getByRole('listitem', { name: 'Discord 本告知' }).getByText(/［…］がまだ/)).toBeVisible()
   await expect(dialog.getByRole('listitem', { name: 'Discord 前日' }).getByText(/［…］がまだ/)).toHaveCount(0)
 })
+
+test('広報管理：スマホ幅（390px）でどの画面も横にはみ出さない', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } })
+  const page = await ctx.newPage()
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(String(e)))
+  for (const r of ['dashboard/', 'calendar/', 'posts/', 'posts/new/', 'approvals/', 'events/', 'events/?tab=shittoku', 'events/shittoku/?id=ev-st15', 'plans/', 'recurring/', 'assets/', 'analytics/', 'admin/']) {
+    await page.goto('./kouhou/' + r)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    expect(over, `${r} が横にはみ出しています`).toBeLessThanOrEqual(1)
+  }
+  // 広報管理の版
+  await expect(page.getByText('内部向けツール・v2')).toBeAttached()
+  expect(errors).toEqual([])
+  await ctx.close()
+})

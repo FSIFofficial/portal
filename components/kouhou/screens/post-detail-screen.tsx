@@ -88,7 +88,7 @@ export function PostDetailScreen({ id }: { id: string }) {
       </header>
 
       {post.mode === 'manual' ? (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
           <Panel title="手動記録">
             <dl className="grid gap-3 text-sm sm:grid-cols-[8rem_1fr]">
               <dt className="text-muted-foreground">実公開日時</dt>

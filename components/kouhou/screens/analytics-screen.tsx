@@ -210,7 +210,7 @@ function PostAnalytics({ post, metric, view, setView }: { post: Post; metric: st
   })
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_380px]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
       <Panel
         title={
           <span className="flex flex-wrap items-center gap-2">

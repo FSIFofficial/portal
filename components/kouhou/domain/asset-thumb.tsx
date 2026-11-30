@@ -56,7 +56,7 @@ export function AssetThumb({ s, asset, className }: { s: AppState; asset: Asset;
     return (
       <div className={cn('flex aspect-square w-full flex-col items-center justify-center gap-1 bg-muted p-2 text-center text-xs text-muted-foreground', className)}>
         <Film className="size-5" aria-hidden />
-        <span>動画（実接続時に対応確認）</span>
+        <span>動画（自動投稿は未対応）</span>
       </div>
     )
   }

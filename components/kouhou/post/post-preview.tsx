@@ -213,8 +213,8 @@ export function PostPreview(p: PreviewProps) {
         <Comp {...p} />
       </div>
       <p className="text-xs leading-relaxed text-muted-foreground">
-        表示は参考です。文字数・画像枚数などの上限は実接続時に確認します。
-        {hasVideo && ' 動画の投稿可否は実接続時に対応確認となります。'}
+        表示は参考です。実際の見え方は媒体のアプリによって少し違います。
+        {hasVideo && ' 動画の自動投稿は未対応です（公開後に「手動投稿の記録」で記録してください）。'}
       </p>
     </figure>
   )

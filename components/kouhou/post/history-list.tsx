@@ -36,7 +36,7 @@ const KIND_META: Record<HistoryKind, { label: string; tone: Tone }> = {
 
 export function BeforeAfter({ before, after }: { before?: string; after?: string }) {
   return (
-    <div className="grid gap-2 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
       <div className="flex flex-col gap-1 rounded-md border border-danger/25 bg-danger-soft/50 p-2">
         <span className="text-xs font-bold text-danger">変更前</span>
         <p className="text-sm leading-relaxed break-words whitespace-pre-wrap">{before || '—'}</p>

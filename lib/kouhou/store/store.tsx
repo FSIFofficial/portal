@@ -9,7 +9,9 @@ import { createSeed } from '@/lib/kouhou/mock/seed'
 import { getUser } from '@/lib/kouhou/domain/rules'
 import { LIVE_MODE, KouhouApiError, callKouhou, jstNow, type CommandResponse, type LoadResponse } from '@/lib/kouhou/live'
 
-const STORAGE_KEY = 'fsif-pr-demo-v1'
+// v2：知っトク・イベント・素材のグループなどでデータの形が変わったので、古いデモデータ（v1）は読まない
+const STORAGE_KEY = 'fsif-pr-demo-v2'
+const OLD_STORAGE_KEYS = ['fsif-pr-demo-v1']
 const PERSIST_KEY = 'fsif-pr-demo-persist'
 
 /**
@@ -188,6 +190,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         document.removeEventListener('visibilitychange', onVisible)
       }
     }
+    for (const k of OLD_STORAGE_KEYS) window.localStorage.removeItem(k)
     const p = window.localStorage.getItem(PERSIST_KEY)
     persist = p !== '0'
     setPersistState(persist)
