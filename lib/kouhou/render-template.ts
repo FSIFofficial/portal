@@ -32,6 +32,49 @@ function drawCover(ctx: CanvasRenderingContext2D, img: HTMLImageElement, W: numb
   ctx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh)
 }
 
+/** 画像全体を入れ、余白は同じ画像を大きくぼかして埋める（ストーリーズで切れないように） */
+function drawContain(ctx: CanvasRenderingContext2D, img: HTMLImageElement, W: number, H: number) {
+  const w = img.naturalWidth || W
+  const h = img.naturalHeight || H
+  if (typeof (ctx as { filter?: unknown }).filter === 'string') {
+    ctx.save()
+    ctx.filter = 'blur(48px) brightness(0.85)'
+    drawCover(ctx, img, W, H)
+    ctx.restore()
+  } else {
+    // ぼかしが使えないブラウザは、画像の平均の色で埋める
+    const c = document.createElement('canvas')
+    c.width = c.height = 1
+    const x = c.getContext('2d')!
+    x.drawImage(img, 0, 0, 1, 1)
+    const [r, g, b] = x.getImageData(0, 0, 1, 1).data
+    ctx.fillStyle = `rgb(${r},${g},${b})`
+    ctx.fillRect(0, 0, W, H)
+  }
+  const scale = Math.min(W / w, H / h)
+  const dw = w * scale
+  const dh = h * scale
+  ctx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh)
+}
+
+/** 画像を 9:16（1080×1920）のストーリーズ用にする。画像全体を入れ、上下（左右）はぼかした同じ画像で埋める。
+ * src は表示用に解決済みの URL（data: や basePath 付きのパス）をそのまま使う */
+export async function padToStory(src: string): Promise<Blob> {
+  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const i = new Image()
+    i.onload = () => resolve(i)
+    i.onerror = () => reject(new Error('画像を読み込めませんでした'))
+    i.src = src
+  })
+  const canvas = document.createElement('canvas')
+  canvas.width = 1080
+  canvas.height = 1920
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('画像を作成できませんでした')
+  drawContain(ctx, img, 1080, 1920)
+  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('画像を作成できませんでした'))), 'image/jpeg', 0.9))
+}
+
 export async function renderTemplatePng(s: AppState, edit: TemplateEdit): Promise<Blob> {
   const { w: W, h: H } = sizeOf(edit)
   const canvas = document.createElement('canvas')
@@ -42,7 +85,11 @@ export async function renderTemplatePng(s: AppState, edit: TemplateEdit): Promis
   ctx.fillStyle = '#e5e7eb'
   ctx.fillRect(0, 0, W, H)
   const bg = s.assets.find((a) => a.id === edit.backgroundAssetId)
-  if (bg?.src) drawCover(ctx, await loadImage(bg.src), W, H)
+  if (bg?.src) {
+    const img = await loadImage(bg.src)
+    if (edit.bgFit === 'contain') drawContain(ctx, img, W, H)
+    else drawCover(ctx, img, W, H)
+  }
   await document.fonts?.ready
   for (const l of edit.layers) {
     const lines = l.text.split('\n')

@@ -435,3 +435,47 @@ test('広報管理：スマホ幅（390px）でどの画面も横にはみ出さ
   expect(errors).toEqual([])
   await ctx.close()
 })
+
+test('広報管理：ストーリーズの正方形の画像は 9:16 に合わせられ、文字を入れた画像と差し替えられる', async ({ page }) => {
+  await page.goto('./kouhou/posts/new/')
+  await page.getByLabel(/Cosmo Base Instagram/).check()
+  await page.getByLabel('管理用タイトル').fill('当日のストーリーズ')
+  await page.getByRole('radio', { name: 'ストーリーズ' }).click()
+  const bytes = await page.evaluate(async () => {
+    const c = document.createElement('canvas')
+    c.width = 600
+    c.height = 600
+    const x = c.getContext('2d')!
+    x.fillStyle = '#3355aa'
+    x.fillRect(0, 0, 600, 600)
+    const b: Blob = await new Promise((r) => c.toBlob((v) => r(v!), 'image/png'))
+    return Array.from(new Uint8Array(await b.arrayBuffer()))
+  })
+  await page.locator('input[type=file]').first().setInputFiles({ name: '正方形.png', mimeType: 'image/png', buffer: Buffer.from(bytes) })
+  const check = page.getByRole('list', { name: 'ストーリーズの画像の確認' })
+  await expect(check.getByText(/9:16 ではありません（600×600）.*左右が切れます/)).toBeVisible()
+  await expect(page.getByText('リンクスタンプは自動投稿では付けられません。')).toBeVisible()
+  await check.getByRole('button', { name: /9:16に合わせる/ }).click()
+  await expect(check.getByText('「正方形（ストーリーズ用）」は 9:16 です')).toBeVisible()
+  // 作った画像は 9:16（本番は 1080×1920。デモはブラウザ内に置くため長辺 1080 に縮める）
+  const dims = await page.evaluate(async () => {
+    const s = JSON.parse(localStorage.getItem('fsif-pr-demo-v2')!)
+    const a = s.assets.find((x: { name: string }) => x.name === '正方形（ストーリーズ用）')
+    const img = new Image()
+    img.src = a.src
+    await img.decode()
+    return [img.naturalWidth, img.naturalHeight]
+  })
+  expect(dims[0] / dims[1]).toBeCloseTo(9 / 16, 2)
+
+  // 原稿にしてから「文字を入れる」→ 9:16 のテンプレートで保存 → 投稿の画像と差し替え
+  await page.getByRole('button', { name: '原稿を作成' }).first().click()
+  await expect(page).toHaveURL(/posts\/detail\/\?id=CB-IG-/)
+  await page.getByRole('list', { name: 'ストーリーズの画像の確認' }).getByRole('link', { name: '文字を入れる' }).click()
+  await expect(page.getByRole('radio', { name: 'ストーリーズ 9:16' })).toHaveAttribute('aria-checked', 'true')
+  await expect(page.getByRole('radio', { name: '全体を入れる' })).toHaveAttribute('aria-checked', 'true')
+  await page.getByRole('button', { name: '投稿用コピーを保存' }).click()
+  await page.getByRole('button', { name: '投稿の画像をこれに差し替える' }).click()
+  await expect(page).toHaveURL(/posts\/detail\/\?id=CB-IG-/)
+  await expect(page.getByRole('list', { name: 'ストーリーズの画像の確認' }).getByText(/投稿用コピー」は 9:16 です/)).toBeVisible()
+})

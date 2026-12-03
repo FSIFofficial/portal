@@ -22,7 +22,17 @@ export function PostDetailRoute() {
 
 export function TemplateEditorRoute() {
   const q = useSearchParams()
-  return <TemplateEditor originId={q.get('asset') ?? 'as-bg-1'} postId={q.get('post') ?? undefined} />
+  const size = q.get('size')
+  const fit = q.get('fit')
+  return (
+    <TemplateEditor
+      originId={q.get('asset') ?? 'as-bg-1'}
+      postId={q.get('post') ?? undefined}
+      size={size === 'story' || size === 'portrait' || size === 'square' ? size : undefined}
+      fit={fit === 'contain' || fit === 'cover' ? fit : undefined}
+      replace={q.get('replace') ?? undefined}
+    />
+  )
 }
 
 /** /kouhou/ を開いたらカレンダーへ */

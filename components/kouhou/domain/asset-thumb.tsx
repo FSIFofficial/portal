@@ -31,6 +31,17 @@ export function layerStyle(l: TextLayer): React.CSSProperties {
   }
 }
 
+/** テンプレートの背景。contain は画像全体を入れ、余白は同じ画像をぼかして埋める（書き出す PNG と同じ見た目） */
+export function TemplateBackground({ src, fit }: { src: string; fit?: 'cover' | 'contain' }) {
+  if (fit !== 'contain') return <MediaImg src={src} alt="" className="pointer-events-none absolute inset-0 size-full object-cover" draggable={false} />
+  return (
+    <>
+      <MediaImg src={src} alt="" className="pointer-events-none absolute inset-0 size-full scale-110 object-cover blur-2xl brightness-[0.85]" draggable={false} />
+      <MediaImg src={src} alt="" className="pointer-events-none absolute inset-0 size-full object-contain" draggable={false} />
+    </>
+  )
+}
+
 export function TemplateRender({ s, edit, className, label }: { s: AppState; edit: TemplateEdit; className?: string; label?: string }) {
   const bg = s.assets.find((a) => a.id === edit.backgroundAssetId)
   return (
@@ -40,7 +51,7 @@ export function TemplateRender({ s, edit, className, label }: { s: AppState; edi
       className={cn('relative w-full overflow-hidden bg-muted', sizeOf(edit).aspect, className)}
       style={{ containerType: 'inline-size' }}
     >
-      {bg?.src && <MediaImg src={bg.src} alt="" className="absolute inset-0 size-full object-cover" draggable={false} />}
+      {bg?.src && <TemplateBackground src={bg.src} fit={edit.bgFit} />}
       {edit.layers.map((l) => (
         <span key={l.id} aria-hidden className="absolute" style={layerStyle(l)}>
           {l.text}
