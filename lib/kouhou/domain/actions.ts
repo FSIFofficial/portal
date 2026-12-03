@@ -1046,6 +1046,7 @@ export function saveTemplateCopy(s: AppState, input: TemplateCopyInput): Result 
   if (!input.edit.layers.length) return fail('文字レイヤーを1つ以上追加してください')
   if (input.edit.layers.some((l) => !l.text.trim())) return fail('空の文字レイヤーがあります')
   if (input.edit.size !== undefined && !['square', 'portrait', 'story'].includes(input.edit.size)) return fail('画像の大きさが正しくありません')
+  if (input.edit.bgFit !== undefined && !['cover', 'contain'].includes(input.edit.bgFit)) return fail('背景の置き方が正しくありません')
   const edit = structuredClone(input.edit)
 
   if (origin.edit && origin.sourceAssetId) {
@@ -1074,6 +1075,18 @@ export function saveTemplateCopy(s: AppState, input: TemplateCopyInput): Result 
 }
 
 /** 素材の添付は通常の保存と同じ判定を通すため、承認済みなら内容再承認になる */
+/** 投稿の添付素材を1つ差し替える（例：正方形の写真を、文字入りの 9:16 の画像に） */
+export function replaceAssetInPost(s: AppState, postId: string, fromId: string, toId: string): Result {
+  const post = findPost(s, postId)
+  if (!post) return fail('投稿が見つかりません')
+  if (!s.assets.some((a) => a.id === toId)) return fail('素材が見つかりません')
+  if (!post.assetIds.includes(fromId)) return attachAssetToPost(s, postId, toId)
+  const wasApproved = post.content.state === 'approved' || post.content.state === 'auto_approved'
+  const r = savePost(s, postId, { assetIds: post.assetIds.map((x) => (x === fromId ? toId : x)).filter((x, i, a) => a.indexOf(x) === i) }, post.version)
+  if (!r.ok) return r
+  return ok(wasApproved ? '投稿の画像を差し替えました。素材が変わったため内容の再承認が必要です' : '投稿の画像を差し替えました', { id: postId })
+}
+
 export function attachAssetToPost(s: AppState, postId: string, assetId: string): Result {
   const post = findPost(s, postId)
   if (!post) return fail('投稿が見つかりません')

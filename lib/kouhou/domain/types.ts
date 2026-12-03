@@ -424,6 +424,8 @@ export interface TemplateEdit {
   layers: TextLayer[]
   /** 正方形 1080×1080／縦長 1080×1350／ストーリーズ 1080×1920 */
   size?: TemplateSize
+  /** 背景の置き方：cover＝画面いっぱい（はみ出しは切る・既定）／contain＝画像全体を入れ、余白は同じ画像をぼかして埋める */
+  bgFit?: 'cover' | 'contain'
 }
 
 export interface Asset {

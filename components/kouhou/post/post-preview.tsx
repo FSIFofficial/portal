@@ -1,4 +1,5 @@
 'use client'
+import { MediaImg } from '@/components/kouhou/domain/media-img'
 
 import { Hash, Heart, MessageCircle, Repeat2, Bookmark } from 'lucide-react'
 import type { Account, AppState, WebArticle } from '@/lib/kouhou/domain/types'
@@ -68,9 +69,14 @@ function InstagramStoryPreview(p: PreviewProps) {
         {(assets.length ? assets : [null]).map((a, i) => (
           <div key={a?.id ?? i} className="relative aspect-[9/16] w-40 shrink-0 overflow-hidden rounded-lg bg-foreground/90">
             {a ? (
-              <div className="absolute inset-0 flex items-center">
-                <AssetThumb s={p.s} asset={a} className="w-full" />
-              </div>
+              a.edit || !a.src ? (
+                <div className="absolute inset-0 flex items-center">
+                  <AssetThumb s={p.s} asset={a} className="w-full" />
+                </div>
+              ) : (
+                // Instagram は 9:16 いっぱいに表示する（はみ出した部分は切れる）
+                <MediaImg src={a.src} alt={a.name} className="absolute inset-0 size-full object-cover" />
+              )
             ) : (
               <p className="absolute inset-0 flex items-center justify-center px-3 text-center text-xs text-background">画像を添付してください</p>
             )}

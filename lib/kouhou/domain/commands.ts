@@ -37,6 +37,7 @@ import {
   updateAnalyticsSetting,
   retrySiteSync,
   deletePosts,
+  replaceAssetInPost,
 } from './actions'
 import { canView, getUser } from './rules'
 import { saveEvent, deleteEvent, retryEventSync } from './events'
@@ -284,6 +285,7 @@ export const COMMANDS: Record<string, (s: AppState, ...args: any[]) => Result> =
   importAnnouncements,
   setShittokuTexts,
   setShittokuPrompt,
+  replaceAssetInPost,
 }
 
 /** 関数からコマンド名を引く（デモ専用の操作は null） */

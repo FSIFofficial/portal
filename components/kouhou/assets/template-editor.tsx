@@ -26,14 +26,14 @@ import {
 import { Button, buttonVariants } from '@/components/kouhou/ui/button'
 import { useScope } from '@/lib/kouhou/store/hooks'
 import { runAction } from '@/lib/kouhou/store/store'
-import { attachAssetToPost, saveTemplateCopy } from '@/lib/kouhou/domain/actions'
+import { attachAssetToPost, replaceAssetInPost, saveTemplateCopy } from '@/lib/kouhou/domain/actions'
 import { canEditDraft } from '@/lib/kouhou/domain/rules'
 import type { Asset, TemplateEdit, TemplateSize, TextLayer } from '@/lib/kouhou/domain/types'
 import { TEMPLATE_SIZES, sizeOf } from '@/lib/kouhou/template-size'
 import { formatDateTime } from '@/lib/kouhou/domain/time'
 import { Field, Input, Notice, Panel, Segmented, Select, Textarea } from '@/components/kouhou/kit/primitives'
 import { DisabledReason } from '@/components/kouhou/kit/primitives'
-import { layerStyle } from '@/components/kouhou/domain/asset-thumb'
+import { TemplateBackground, layerStyle } from '@/components/kouhou/domain/asset-thumb'
 import { BrandTag, PostId, UserName } from '@/components/kouhou/domain/tags'
 import { CommentsPanel } from '@/components/kouhou/domain/comments'
 import { toast, toastResult } from '@/components/kouhou/kit/toast'
@@ -47,9 +47,11 @@ function newLayer(index: number): TextLayer {
   return { id: `l-${Date.now().toString(36)}-${index}`, text: '新しい文字', x: 50, y: 50, fontSize: 64, color: '#ffffff', font: 'sans', align: 'center', weight: 700 }
 }
 
-function initialEdit(origin: Asset): TemplateEdit {
+function initialEdit(origin: Asset, size?: TemplateSize, fit?: 'cover' | 'contain'): TemplateEdit {
   if (origin.edit) return structuredClone(origin.edit)
-  return { backgroundAssetId: origin.id, layers: [{ ...newLayer(0), text: 'タイトルを入力', y: 40 }] }
+  // 写真などの画像から作るときは、画像全体が見えるよう「画像全体を入れる」で始める
+  const bgFit = fit ?? (origin.kind === 'background' ? undefined : 'contain')
+  return { backgroundAssetId: origin.id, layers: [{ ...newLayer(0), text: 'タイトルを入力', y: size === 'story' ? 20 : 40 }], ...(size ? { size } : {}), ...(bgFit ? { bgFit } : {}) }
 }
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v))
@@ -88,26 +90,38 @@ function useEditHistory(initial: TemplateEdit) {
   return { edit: st.present, commit, live, checkpoint, undo, redo, canUndo: st.past.length > 0, canRedo: st.future.length > 0 }
 }
 
-export function TemplateEditor({ originId, postId }: { originId: string; postId?: string }) {
+export function TemplateEditor({ originId, postId, size, fit, replace }: { originId: string; postId?: string; size?: TemplateSize; fit?: 'cover' | 'contain'; replace?: string }) {
   const { s, user } = useScope()
   const router = useRouter()
   const origin = s.assets.find((a) => a.id === originId)
 
-  if (!origin || !(origin.kind === 'background' || origin.edit)) {
+  if (!origin || !(origin.kind === 'background' || origin.kind === 'image' || origin.edit)) {
     return (
       <div className="flex flex-col gap-3 p-6">
-        <Notice tone="warning" title="編集できる素材ではありません">背景テンプレートか投稿用コピーを選んでください。</Notice>
+        <Notice tone="warning" title="編集できる素材ではありません">背景テンプレート・画像・投稿用コピーを選んでください。</Notice>
         <Link href="/kouhou/assets" className={cn(buttonVariants({ variant: 'outline' }), 'w-fit')}>素材一覧へ戻る</Link>
       </div>
     )
   }
-  return <EditorBody key={origin.id} origin={origin} postId={postId} onSaved={(id) => id !== origin.id && router.replace(`/kouhou/assets/editor?asset=${id}${postId ? `&post=${postId}` : ''}`)} userId={user?.id} />
+  return (
+    <EditorBody
+      key={origin.id}
+      origin={origin}
+      postId={postId}
+      size={size}
+      fit={fit}
+      replace={replace}
+      onSaved={(id) => id !== origin.id && router.replace(`/kouhou/assets/editor?asset=${id}${postId ? `&post=${postId}` : ''}${replace ? `&replace=${replace}` : ''}`)}
+      userId={user?.id}
+    />
+  )
 }
 
-function EditorBody({ origin, postId, onSaved, userId }: { origin: Asset; postId?: string; onSaved: (id: string) => void; userId?: string }) {
+function EditorBody({ origin, postId, onSaved, userId, size, fit, replace }: { origin: Asset; postId?: string; onSaved: (id: string) => void; userId?: string; size?: TemplateSize; fit?: 'cover' | 'contain'; replace?: string }) {
   const { s, user } = useScope()
   const isCopy = Boolean(origin.edit && origin.sourceAssetId)
-  const h = useEditHistory(useMemo(() => initialEdit(origin), [origin]))
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const h = useEditHistory(useMemo(() => initialEdit(origin, size, fit), [origin]))
   const { edit } = h
   const [savedSnapshot, setSavedSnapshot] = useState(() => (isCopy ? JSON.stringify(origin.edit) : null))
   const [name, setName] = useState(() => (isCopy ? origin.name : `${origin.name.replace(/\s*背景.*$/, '')} 投稿用コピー`))
@@ -117,7 +131,7 @@ function EditorBody({ origin, postId, onSaved, userId }: { origin: Asset; postId
   const canvasRef = useRef<HTMLDivElement>(null)
 
   const selected = edit.layers.find((l) => l.id === selectedId) ?? null
-  const backgrounds = s.assets.filter((a) => a.kind === 'background')
+  const backgrounds = s.assets.filter((a) => a.kind === 'background' || a.id === edit.backgroundAssetId)
   const bg = s.assets.find((a) => a.id === edit.backgroundAssetId)
   const dirty = savedSnapshot !== JSON.stringify(edit) || (isCopy && name !== origin.name)
   const attachable = s.posts.filter((p) => canEditDraft(s, user, p).ok)
@@ -235,8 +249,15 @@ function EditorBody({ origin, postId, onSaved, userId }: { origin: Asset; postId
     onSaved(r.id)
   }
 
-  const attach = () => {
+  const router = useRouter()
+  const attach = async () => {
     if (!targetPost) return toast('添付先の投稿を選んでください', false)
+    // 投稿の画面から「文字を入れる」で来たときは、元の画像と差し替えて投稿に戻る
+    if (replace && targetPost === postId) {
+      const r = await toastResult(runAction(replaceAssetInPost, targetPost, replace, origin.id))
+      if (r.ok) router.push(`/kouhou/posts/detail?id=${encodeURIComponent(targetPost)}`)
+      return
+    }
     void toastResult(runAction(attachAssetToPost, targetPost, origin.id))
   }
 
@@ -314,8 +335,18 @@ function EditorBody({ origin, postId, onSaved, userId }: { origin: Asset; postId
             items={(Object.keys(TEMPLATE_SIZES) as TemplateSize[]).map((k) => ({ value: k, label: TEMPLATE_SIZES[k].label }))}
           />
           <p className="text-xs text-muted-foreground">
-            {sizeOf(edit).w}×{sizeOf(edit).h}px・{sizeOf(edit).hint}
+            {sizeOf(edit).w}×{sizeOf(edit).h}px・{sizeOf(edit).hint}。背景は「全体を入れる」で画像が切れず、余白は同じ画像をぼかして埋めます
           </p>
+          <Segmented
+            label="背景の置き方"
+            size="sm"
+            value={edit.bgFit ?? 'cover'}
+            onChange={(bgFit) => h.commit((p) => ({ ...p, bgFit }))}
+            items={[
+              { value: 'contain', label: '全体を入れる' },
+              { value: 'cover', label: '画面いっぱい' },
+            ]}
+          />
           <div className={cn('mx-auto w-full', edit.size === 'story' ? 'max-w-sm' : 'max-w-xl')}>
             <div
               ref={canvasRef}
@@ -325,7 +356,7 @@ function EditorBody({ origin, postId, onSaved, userId }: { origin: Asset; postId
               role="application"
               aria-label="キャンバス。文字をドラッグで移動、矢印キーで微調整、Deleteで削除"
             >
-              {bg?.src && <MediaImg src={bg.src} alt="" className="pointer-events-none absolute inset-0 size-full object-cover" draggable={false} />}
+              {bg?.src && <TemplateBackground src={bg.src} fit={edit.bgFit} />}
               {guides.v && <div aria-hidden className="pointer-events-none absolute inset-y-0 left-1/2 w-px bg-primary" />}
               {guides.h && <div aria-hidden className="pointer-events-none absolute inset-x-0 top-1/2 h-px bg-primary" />}
               {edit.layers.map((l) => {
@@ -410,7 +441,7 @@ function EditorBody({ origin, postId, onSaved, userId }: { origin: Asset; postId
               <div className="flex flex-col gap-1">
                 <Button variant="outline" onClick={attach} disabled={Boolean(attachReason)} className="gap-1">
                   <Paperclip className="size-4" aria-hidden />
-                  この投稿に添付
+                  {replace && targetPost === postId ? '投稿の画像をこれに差し替える' : 'この投稿に添付'}
                 </Button>
                 <DisabledReason reason={attachReason} />
               </div>

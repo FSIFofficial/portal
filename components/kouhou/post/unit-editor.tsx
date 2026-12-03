@@ -13,7 +13,7 @@ import { ImagePlus } from 'lucide-react'
 import { Button } from '@/components/kouhou/ui/button'
 import { cn } from '@/lib/utils'
 import { UploadZone, imageFilesOf, useImageUploader } from '@/components/kouhou/assets/upload-zone'
-import { InstagramRatioCheck } from './instagram-check'
+import { InstagramRatioCheck, InstagramStoryCheck } from './instagram-check'
 import { IG_LIMITS, hashtagCount, instagramIssue } from '@/lib/kouhou/domain/rules'
 
 export function UnitEditor({
@@ -23,6 +23,7 @@ export function UnitEditor({
   disabled,
   idPrefix,
   uploadGroup,
+  postId,
 }: {
   account: Account
   unit: UnitFields
@@ -31,6 +32,8 @@ export function UnitEditor({
   idPrefix: string
   /** この画面でアップロードした画像のグループ（投稿のタイトルなど） */
   uploadGroup?: string
+  /** 既存の投稿のとき（「文字を入れる」で作った画像をこの投稿の画像と差し替える） */
+  postId?: string
 }) {
   const s = useAppState()
   const channels = account.platform === 'discord' ? s.channels.filter((c) => c.serverId === account.serverId && (c.kind ?? 'text') === 'text') : []
@@ -151,6 +154,7 @@ export function UnitEditor({
           ) : (
             <p className="text-xs text-muted-foreground">素材は添付されていません</p>
           )}
+          {account.platform === 'instagram' && unit.igFormat === 'story' && <InstagramStoryCheck assetIds={unit.assetIds} disabled={disabled} postId={postId} onChange={(ids) => onChange({ assetIds: ids })} />}
           {account.platform === 'instagram' && unit.igFormat === 'story' && (
             <p className="text-xs text-muted-foreground">
               ストーリーズ：画像1枚ごとに1つのストーリーズになります（10枚まで）。縦長（9:16、1080×1920 など）がおすすめです。送るときに JPEG に変えます。
