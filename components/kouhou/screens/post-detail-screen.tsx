@@ -2,13 +2,13 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, ExternalLink, Trash2 } from 'lucide-react'
+import { ArrowLeft, CopyPlus, ExternalLink, Trash2 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/kouhou/ui/button'
-import { deletePosts } from '@/lib/kouhou/domain/actions'
+import { deletePosts, duplicateAsStory } from '@/lib/kouhou/domain/actions'
 import { runAction } from '@/lib/kouhou/store/store'
 import { toastResult } from '@/components/kouhou/kit/toast'
-import { canComment, canDeletePost, canView, getAccount } from '@/lib/kouhou/domain/rules'
+import { canComment, canCreate, canDeletePost, canView, getAccount } from '@/lib/kouhou/domain/rules'
 import { formatDateTime } from '@/lib/kouhou/domain/time'
 import { useAppState, useCurrentUser } from '@/lib/kouhou/store/store'
 import { EmptyState, Notice, Panel, Tabs } from '@/components/kouhou/kit/primitives'
@@ -58,6 +58,21 @@ export function PostDetailScreen({ id }: { id: string }) {
         </div>
         <div className="flex flex-wrap items-start justify-between gap-2">
           <h1 className="text-pretty text-2xl font-bold">{post.title}</h1>
+          <span className="flex flex-wrap gap-1">
+          {account?.platform === 'instagram' && post.igFormat !== 'story' && post.mode !== 'manual' && canCreate(s, user, post.accountId).ok && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1"
+              onClick={async () => {
+                const r = await toastResult(runAction(duplicateAsStory, post.id))
+                if (r.ok && r.id) router.push(`/kouhou/posts/detail?id=${encodeURIComponent(r.id)}`)
+              }}
+            >
+              <CopyPlus className="size-4" aria-hidden />
+              ストーリーズ版を作る
+            </Button>
+          )}
           {canDeletePost(s, user, post).ok && (
             <Button
               variant="ghost"
@@ -73,6 +88,7 @@ export function PostDetailScreen({ id }: { id: string }) {
               この投稿を削除
             </Button>
           )}
+          </span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge status={post.status} />

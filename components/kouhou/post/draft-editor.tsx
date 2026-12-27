@@ -41,7 +41,7 @@ function diffPatch(p: Post, f: DraftFields, u: UnitFields): EditPatch {
   if (JSON.stringify(u.assetIds) !== JSON.stringify(p.assetIds)) patch.assetIds = u.assetIds
   if (u.channelId !== p.channelId) patch.channelId = u.channelId
   if (u.article && JSON.stringify(u.article) !== JSON.stringify(p.article ?? null)) patch.article = u.article
-  if ((u.igFormat ?? 'feed') !== (p.igFormat ?? 'feed')) patch.igFormat = u.igFormat ?? 'feed'
+  if ((u.igFormat ?? 'feed') !== (p.igFormat ?? 'feed') && u.igFormat !== 'both') patch.igFormat = u.igFormat ?? 'feed'
   return patch
 }
 

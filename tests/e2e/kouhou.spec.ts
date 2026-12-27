@@ -305,7 +305,7 @@ test('広報管理：Instagram はストーリーズを選べ、保存後も形�
   await page.goto('./kouhou/posts/new/')
   await page.getByLabel(/Cosmo Base Instagram/).check()
   await page.getByLabel('管理用タイトル').fill('観測会のストーリーズ')
-  await page.getByRole('radio', { name: 'ストーリーズ' }).click()
+  await page.getByRole('radio', { name: 'ストーリーズ', exact: true }).click()
   await expect(page.getByText(/ストーリーズには本文は載りません/)).toBeVisible()
   await page.getByRole('button', { name: '素材を選ぶ' }).click()
   await page.getByRole('dialog').getByRole('button', { name: /観測会の様子/ }).click()
@@ -313,7 +313,7 @@ test('広報管理：Instagram はストーリーズを選べ、保存後も形�
   await expect(page.getByText(/ストーリーズ（1枚・24時間表示/)).toBeVisible()
   await page.getByRole('button', { name: '原稿を作成' }).first().click()
   await expect(page).toHaveURL(/posts\/detail\/\?id=CB-IG-/)
-  await expect(page.getByRole('radio', { name: 'ストーリーズ' })).toHaveAttribute('aria-checked', 'true')
+  await expect(page.getByRole('radio', { name: 'ストーリーズ', exact: true })).toHaveAttribute('aria-checked', 'true')
 })
 
 test('広報管理：画像テンプレートをストーリーズの大きさ（9:16）で作れる', async ({ page }) => {
@@ -440,7 +440,7 @@ test('広報管理：ストーリーズの正方形の画像は 9:16 に合わ�
   await page.goto('./kouhou/posts/new/')
   await page.getByLabel(/Cosmo Base Instagram/).check()
   await page.getByLabel('管理用タイトル').fill('当日のストーリーズ')
-  await page.getByRole('radio', { name: 'ストーリーズ' }).click()
+  await page.getByRole('radio', { name: 'ストーリーズ', exact: true }).click()
   const bytes = await page.evaluate(async () => {
     const c = document.createElement('canvas')
     c.width = 600
@@ -478,4 +478,31 @@ test('広報管理：ストーリーズの正方形の画像は 9:16 に合わ�
   await page.getByRole('button', { name: '投稿の画像をこれに差し替える' }).click()
   await expect(page).toHaveURL(/posts\/detail\/\?id=CB-IG-/)
   await expect(page.getByRole('list', { name: 'ストーリーズの画像の確認' }).getByText(/投稿用コピー」は 9:16 です/)).toBeVisible()
+})
+
+test('広報管理：Instagram はフィードとストーリーズを一緒に作れ、フィードからストーリーズ版も作れる', async ({ page }) => {
+  await page.goto('./kouhou/posts/new/')
+  await page.getByLabel(/Cosmo Base Instagram/).check()
+  await page.getByLabel('管理用タイトル').fill('観測会の告知')
+  await page.getByRole('radio', { name: 'フィード＋ストーリーズ' }).click()
+  await page.getByRole('button', { name: '素材を選ぶ' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /観測会の様子/ }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /1件を添付/ }).click()
+  // フィードとストーリーズの両方の確認・プレビューが出る
+  await expect(page.getByRole('list', { name: 'ストーリーズの画像の確認' })).toBeVisible()
+  await expect(page.getByText(/ストーリーズ（1枚・24時間表示/)).toBeVisible()
+  await page.getByLabel('本文').fill('観測会のお知らせ #宇宙')
+  await page.getByRole('button', { name: '原稿を作成' }).first().click()
+  await expect(page.getByText('2件の公開単位を作成しました')).toBeVisible()
+
+  // 一覧に2件（フィードとストーリーズ）
+  await page.goto('./kouhou/posts/?q=観測会の告知')
+  await expect(page.locator('tbody tr')).toHaveCount(2)
+  await expect(page.locator('tbody').getByText('観測会の告知（ストーリーズ）')).toBeVisible()
+
+  // フィードの投稿から「ストーリーズ版を作る」
+  await page.locator('tbody a', { hasText: /^観測会の告知$/ }).click()
+  await page.getByRole('button', { name: 'ストーリーズ版を作る' }).click()
+  await expect(page.getByText(/ストーリーズの原稿を作りました/)).toBeVisible()
+  await expect(page.getByRole('radio', { name: 'ストーリーズ', exact: true })).toHaveAttribute('aria-checked', 'true')
 })

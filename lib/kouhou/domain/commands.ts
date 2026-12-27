@@ -38,6 +38,7 @@ import {
   retrySiteSync,
   deletePosts,
   replaceAssetInPost,
+  duplicateAsStory,
 } from './actions'
 import { canView, getUser } from './rules'
 import { saveEvent, deleteEvent, retryEventSync } from './events'
@@ -286,6 +287,7 @@ export const COMMANDS: Record<string, (s: AppState, ...args: any[]) => Result> =
   setShittokuTexts,
   setShittokuPrompt,
   replaceAssetInPost,
+  duplicateAsStory,
 }
 
 /** 関数からコマンド名を引く（デモ専用の操作は null） */
