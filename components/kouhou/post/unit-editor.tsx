@@ -24,6 +24,7 @@ export function UnitEditor({
   idPrefix,
   uploadGroup,
   postId,
+  allowBoth,
 }: {
   account: Account
   unit: UnitFields
@@ -34,7 +35,13 @@ export function UnitEditor({
   uploadGroup?: string
   /** 既存の投稿のとき（「文字を入れる」で作った画像をこの投稿の画像と差し替える） */
   postId?: string
+  /** 新規作成のときだけ「フィード＋ストーリーズ」を選べる */
+  allowBoth?: boolean
 }) {
+  const isStory = unit.igFormat === 'story' || unit.igFormat === 'both'
+  const isFeed = unit.igFormat !== 'story'
+  const asFeed = { ...unit, igFormat: undefined }
+  const asStory = { ...unit, igFormat: 'story' as const }
   const s = useAppState()
   const channels = account.platform === 'discord' ? s.channels.filter((c) => c.serverId === account.serverId && (c.kind ?? 'text') === 'text') : []
   const server = s.servers.find((sv) => sv.id === account.serverId)
@@ -79,7 +86,10 @@ export function UnitEditor({
           </Field>
         )}
         {account.platform === 'instagram' && (
-          <Field label="投稿の形" hint={unit.igFormat === 'story' ? '24時間で消える投稿です' : 'プロフィールに残る投稿です（2枚以上はカルーセル）'}>
+          <Field
+            label="投稿の形"
+            hint={unit.igFormat === 'story' ? '24時間で消える投稿です' : unit.igFormat === 'both' ? '同じ画像で、フィードとストーリーズの2件の原稿を作ります（あとで別々に直せます）' : 'プロフィールに残る投稿です（2枚以上はカルーセル）'}
+          >
             {disabled ? (
               <span className="text-sm">{unit.igFormat === 'story' ? 'ストーリーズ' : 'フィード'}</span>
             ) : (
@@ -88,8 +98,9 @@ export function UnitEditor({
               value={unit.igFormat ?? 'feed'}
               onChange={(v) => onChange({ igFormat: v })}
               items={[
-                { value: 'feed', label: 'フィード' },
-                { value: 'story', label: 'ストーリーズ' },
+                { value: 'feed' as const, label: 'フィード' },
+                { value: 'story' as const, label: 'ストーリーズ' },
+                ...(allowBoth ? [{ value: 'both' as const, label: 'フィード＋ストーリーズ' }] : []),
               ]}
             />
             )}
@@ -154,22 +165,22 @@ export function UnitEditor({
           ) : (
             <p className="text-xs text-muted-foreground">素材は添付されていません</p>
           )}
-          {account.platform === 'instagram' && unit.igFormat === 'story' && <InstagramStoryCheck assetIds={unit.assetIds} disabled={disabled} postId={postId} onChange={(ids) => onChange({ assetIds: ids })} />}
-          {account.platform === 'instagram' && unit.igFormat === 'story' && (
+          {account.platform === 'instagram' && isStory && <InstagramStoryCheck assetIds={unit.assetIds} disabled={disabled} postId={postId} onChange={(ids) => onChange({ assetIds: ids })} />}
+          {account.platform === 'instagram' && isStory && (
             <p className="text-xs text-muted-foreground">
               ストーリーズ：画像1枚ごとに1つのストーリーズになります（10枚まで）。縦長（9:16、1080×1920 など）がおすすめです。送るときに JPEG に変えます。
               {(() => {
-                const issue = instagramIssue(s, unit)
+                const issue = instagramIssue(s, asStory)
                 return issue && unit.assetIds.length ? <span className="ml-1 font-medium text-danger">{issue}</span> : null
               })()}
             </p>
           )}
-          {account.platform === 'instagram' && unit.igFormat !== 'story' && (
+          {account.platform === 'instagram' && isFeed && (
             <div className="flex flex-col gap-1.5">
               <p className="text-xs text-muted-foreground">
                 Instagram：画像1〜10枚（2枚以上はカルーセル）。縦横比 4:5〜1.91:1、送るときに JPEG に変えます。
                 {(() => {
-                  const issue = instagramIssue(s, unit)
+                  const issue = instagramIssue(s, asFeed)
                   return issue && unit.assetIds.length ? <span className="ml-1 font-medium text-danger">{issue}</span> : null
                 })()}
               </p>
@@ -199,7 +210,14 @@ export function UnitEditor({
           )}
         </div>
       </div>
-      <PostPreview s={s} account={account} channelId={unit.channelId} body={unit.body} assetIds={unit.assetIds} article={unit.article} igFormat={unit.igFormat} />
+      {unit.igFormat === 'both' ? (
+        <div className="flex flex-col gap-3">
+          <PostPreview s={s} account={account} channelId={unit.channelId} body={unit.body} assetIds={unit.assetIds} igFormat="feed" />
+          <PostPreview s={s} account={account} channelId={unit.channelId} body={unit.body} assetIds={unit.assetIds} igFormat="story" />
+        </div>
+      ) : (
+        <PostPreview s={s} account={account} channelId={unit.channelId} body={unit.body} assetIds={unit.assetIds} article={unit.article} igFormat={unit.igFormat} />
+      )}
     </div>
   )
 }

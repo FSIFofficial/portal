@@ -259,7 +259,16 @@ function connectionCheck(s: AppState, post: Post): ScheduleCheck {
     if (!ch?.discordId) return { label: 'アカウント接続', ok: false, detail: 'チャンネルのDiscord IDが未設定です（管理者設定）' }
   }
   const ok = acc.connection === 'connected'
-  return { label: 'アカウント接続', ok, detail: ok ? '接続済み' : acc.connectionError || '未接続です（管理者設定で接続してください）' }
+  if (ok) return { label: 'アカウント接続', ok, detail: '接続済み' }
+  const how =
+    acc.platform === 'web'
+      ? '管理者が「管理者設定 > SNSアカウント」の「接続を確認」を押すと接続済みになります（GAS に GITHUB_TOKEN' + (acc.site === 'fsif' ? '・FSIF_NEWS_SHEET_ID' : '') + ' が必要）'
+      : acc.platform === 'instagram'
+        ? '管理者設定の「Instagramと接続」で接続してください'
+        : acc.platform === 'x'
+          ? '管理者設定の「Xと接続」で接続してください'
+          : '管理者設定で接続してください'
+  return { label: 'アカウント接続', ok, detail: acc.connectionError ? `${acc.connectionError}（${how}）` : `未接続です。${how}` }
 }
 
 export function canSchedule(s: AppState, user: User | undefined, post: Post): Verdict {

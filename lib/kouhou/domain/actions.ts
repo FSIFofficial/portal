@@ -120,8 +120,17 @@ export interface UnitFields {
   assetIds: string[]
   /** 投稿先がホームページのときの記事の情報 */
   article?: import('./types').WebArticle | null
-  /** Instagram：フィード／ストーリーズ */
-  igFormat?: import('./types').IgFormat
+  /** Instagram：フィード／ストーリーズ／both＝作るときにフィードとストーリーズの2件にする */
+  igFormat?: import('./types').IgFormat | 'both'
+}
+
+/** Instagram の「フィード＋ストーリーズ」を、フィードとストーリーズの2件に分ける */
+function expandUnits(s: AppState, units: UnitFields[]): (UnitFields & { storyOfBoth?: boolean })[] {
+  return units.flatMap((u) =>
+    u.igFormat === 'both' && getAccount(s, u.accountId)?.platform === 'instagram'
+      ? [{ ...u, igFormat: 'feed' as const }, { ...u, igFormat: 'story' as const, storyOfBoth: true }]
+      : [u],
+  )
 }
 
 function validateFields(s: AppState, f: DraftFields, units: UnitFields[]): string | null {
@@ -146,8 +155,9 @@ function validateFields(s: AppState, f: DraftFields, units: UnitFields[]): strin
   return null
 }
 
-export function createPosts(s: AppState, f: DraftFields, units: UnitFields[]): Result {
+export function createPosts(s: AppState, f: DraftFields, inputUnits: UnitFields[]): Result {
   const user = me(s)
+  const units = expandUnits(s, inputUnits)
   const err = validateFields(s, f, units)
   if (err) return fail(err)
   for (const u of units) {
@@ -162,7 +172,7 @@ export function createPosts(s: AppState, f: DraftFields, units: UnitFields[]): R
     const post: Post = {
       id: makePostId(s, u.accountId, f.scheduledAt),
       draftGroupId: group,
-      title: f.title.trim(),
+      title: u.storyOfBoth ? `${f.title.trim()}（ストーリーズ）` : f.title.trim(),
       brandId: acc.brandId,
       accountId: u.accountId,
       channelId: acc.platform === 'discord' ? u.channelId : null,
@@ -1075,6 +1085,36 @@ export function saveTemplateCopy(s: AppState, input: TemplateCopyInput): Result 
 }
 
 /** 素材の添付は通常の保存と同じ判定を通すため、承認済みなら内容再承認になる */
+/** Instagram のフィードの投稿から、同じ画像・同じ予定日時のストーリーズの原稿を作る */
+export function duplicateAsStory(s: AppState, id: string): Result {
+  const post = findPost(s, id)
+  if (!post) return fail('投稿が見つかりません')
+  if (getAccount(s, post.accountId)?.platform !== 'instagram' || post.igFormat === 'story') return fail('Instagram のフィードの投稿ではありません')
+  const at = post.scheduledAt && isBefore(s.now, post.scheduledAt) ? post.scheduledAt : null
+  const r = createPosts(
+    s,
+    {
+      title: `${post.title.replace(/（ストーリーズ）$/, '')}（ストーリーズ）`,
+      typeId: post.typeId,
+      importantManual: post.importantManual,
+      planId: post.planId,
+      assigneeId: post.assigneeId,
+      designatedApproverId: post.designatedApproverId,
+      draftDue: post.draftDue,
+      approvalDue: post.approvalDue,
+      scheduledAt: at,
+    },
+    [{ accountId: post.accountId, channelId: null, body: '', assetIds: post.assetIds.filter((x) => s.assets.find((a) => a.id === x)?.kind !== 'text'), igFormat: 'story' }],
+  )
+  if (!r.ok) return r
+  const created = findPost(s, r.ids![0])!
+  if (post.eventId) {
+    created.eventId = post.eventId
+    created.slotKey = 'ig-story'
+  }
+  return ok(at ? 'ストーリーズの原稿を作りました（同じ予定日時）' : 'ストーリーズの原稿を作りました（予定日時は未定）', { id: created.id })
+}
+
 /** 投稿の添付素材を1つ差し替える（例：正方形の写真を、文字入りの 9:16 の画像に） */
 export function replaceAssetInPost(s: AppState, postId: string, fromId: string, toId: string): Result {
   const post = findPost(s, postId)
