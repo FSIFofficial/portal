@@ -1,5 +1,6 @@
 'use client'
 
+import { mentionedChannels } from '@/lib/kouhou/domain/discord'
 import type { Account } from '@/lib/kouhou/domain/types'
 import type { UnitFields } from '@/lib/kouhou/domain/actions'
 import { useAppState } from '@/lib/kouhou/store/store'
@@ -140,6 +141,15 @@ export function UnitEditor({
             }}
             disabled={disabled} className={account.platform === 'web' ? 'min-h-72' : 'min-h-44'} placeholder={account.platform === 'web' ? '記事の本文を入力' : '投稿する本文を入力'} />
         </Field>
+        {account.platform === 'discord' && (
+          <p className="-mt-2 text-xs text-muted-foreground">
+            「#チャンネル名」と書くと、Discord ではそのチャンネルへのリンクになります。
+            {(() => {
+              const list = mentionedChannels(s, account.serverId, unit.body)
+              return list.length ? <span className="ml-1 font-medium text-foreground">リンクになるチャンネル：{list.map((c) => `#${c.name}`).join('・')}</span> : null
+            })()}
+          </p>
+        )}
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-medium">素材</span>
