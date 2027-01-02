@@ -506,3 +506,15 @@ test('広報管理：Instagram はフィードとストーリーズを一緒に�
   await expect(page.getByText(/ストーリーズの原稿を作りました/)).toBeVisible()
   await expect(page.getByRole('radio', { name: 'ストーリーズ', exact: true })).toHaveAttribute('aria-checked', 'true')
 })
+
+test('広報管理：Discord の本文の「#チャンネル名」はチャンネルへのリンクとして表示される', async ({ page }) => {
+  await page.goto('./kouhou/posts/new/')
+  await page.getByLabel(/Cosmo Base Discord/).check()
+  await page.getByLabel('管理用タイトル').fill('チャンネル案内')
+  await page.locator('#u-acc-cb-dc-ch').selectOption({ label: '#お知らせ' })
+  await page.getByLabel('本文').fill('詳しくは #宇宙知っトク と #イベント を見てください。#存在しない はそのまま')
+  await expect(page.getByText('リンクになるチャンネル：#宇宙知っトク・#イベント')).toBeVisible()
+  await expect(page.getByTitle('#宇宙知っトク へのリンク')).toBeVisible()
+  await expect(page.getByTitle('#イベント へのリンク')).toBeVisible()
+  await expect(page.getByTitle('#存在しない へのリンク')).toHaveCount(0)
+})

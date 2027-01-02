@@ -1,4 +1,6 @@
 'use client'
+
+import { splitChannelMentions } from '@/lib/kouhou/domain/discord'
 import { MediaImg } from '@/components/kouhou/domain/media-img'
 
 import { Hash, Heart, MessageCircle, Repeat2, Bookmark } from 'lucide-react'
@@ -139,7 +141,21 @@ function DiscordPreview(p: PreviewProps) {
           <p className="text-sm">
             <span className="font-bold">{p.account.name}</span> <span className="text-xs text-muted-foreground">予定</span>
           </p>
-          {p.body ? <p className="text-sm leading-relaxed break-words whitespace-pre-wrap">{p.body}</p> : <p className="text-sm text-muted-foreground">（本文なし）</p>}
+          {p.body ? (
+            <p className="text-sm leading-relaxed break-words whitespace-pre-wrap">
+              {splitChannelMentions(p.s, p.account.serverId, p.body).map((part, i) =>
+                part.channel ? (
+                  <span key={i} className="rounded bg-primary/15 px-0.5 font-medium text-primary" title={`#${part.channel.name} へのリンク`}>
+                    #{part.channel.name}
+                  </span>
+                ) : (
+                  <span key={i}>{part.text}</span>
+                ),
+              )}
+            </p>
+          ) : (
+            <p className="text-sm text-muted-foreground">（本文なし）</p>
+          )}
           {assets.length > 0 && (
             <div className="grid max-w-72 grid-cols-2 gap-1">
               {assets.map((a) => (
